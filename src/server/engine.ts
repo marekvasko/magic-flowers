@@ -310,7 +310,7 @@ function at(parent: unknown, prop: string | number): Slice | null {
   return { get: () => parent[prop], set: (v, changes) => { sync(parent, prop, v, [], changes); } };
 }
 // Vlastnosti sveta, ktoré nie sú výrezom samy osebe (kolekcie majú vlastné kľúče, fronta ide cez ctx) – kľúč s týmto menom nevedie nikam.
-const NOT_A_SLICE = new Set(['saves', 'tiles', 'hory', 'les', 'pomedzie', 'market', 'storage', 'storageFb', 'events', 'seq', 'step', 'seed', 'tick', 'wall']);
+const NOT_A_SLICE = new Set(['saves', 'tiles', 'hory', 'les', 'pomedzie', 'mociar', 'market', 'storage', 'storageFb', 'events', 'seq', 'step', 'seed', 'tick', 'wall']);
 // Polia uloženia, ktoré patria výrezu pos:<kľúč>, nie save:<kľúč>
 export const POS_FIELDS: readonly string[] = ['x', 'y', 'area', 'lastTick'];
 const POS = new Set(POS_FIELDS);

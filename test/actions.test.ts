@@ -623,8 +623,8 @@ test('server: správy hráčov idú cez schránku a dávku akcií – stav, toas
   assert.strictEqual(must(final.saves['ana']).wellFern, 3, 'wellFern sa uloží a načíta bez zmeny verzie uloženia');
   const start = parseJson<SaveFile>(json(save9));
   Dock.migrate(start); // ako migrácia na v12 (#160): nová voda jazierka, mólo ešte nie je
-  const { tiles: savedTiles, hory: savedHory, les: savedLes, ...rest } = start;
-  const room = testWorld({ ...rest, tiles: D.buildMap().map((g, i) => ({ g, s: must(savedTiles[i]).s })), hory: Ice.loadHory(savedHory) });
+  const { tiles: savedTiles, hory: savedHory, les: savedLes, mociar: savedMociar, ...rest } = start;
+  const room = testWorld({ ...rest, tiles: D.buildMap().map((g, i) => ({ g, s: must(savedTiles[i]).s })), hory: Ice.loadHory(savedHory), mociar: Areas.loadMociar(savedMociar) });
   room.objects = Obj.defaultLots(); Ice.applyIcehouse(room.icehouse, room.tiles, room.objects);
   room.icehouse.bl = 0; room.dielna = Dielna.newDielna(); room.redeem = start.redeem; // ako migrácia z verzie 10 (#23)
   room.ground = {}; // ako migrácia z verzie 12 (#153)
@@ -639,7 +639,7 @@ test('server: správy hráčov idú cez schránku a dávku akcií – stav, toas
   // mimo denníka sú len prítomnosť a polohy (join/move): porovnáme svet bez nich
   const strip = (st: unknown): JsonRecord => {
     const o = parseJson<JsonRecord>(json(st));
-    for (const f of ['wall', 'v', 'migratedFrom', 'daySeconds', 'hory', 'les', 'tiles', 'sps', 'kz']) delete o[f];
+    for (const f of ['wall', 'v', 'migratedFrom', 'daySeconds', 'hory', 'les', 'mociar', 'tiles', 'sps', 'kz']) delete o[f];
     const saves = o['saves'];
     if (isRecord(saves)) for (const k in saves) { const sv = saves[k]; if (isRecord(sv)) for (const f of ['lastTick', 'x', 'y', 'area', 'look', 'talked']) delete sv[f]; }
     return o;
@@ -686,7 +686,7 @@ test('uloženie v8 (288 krokov za deň) sa prevedie na v9: každý krok ×40 –
   const proc = await startServer(dir, port);
   try { const c = await client(port, 'stary', 'Eva'); c.ws.close(); await sleep(100); } finally { await stopServer(proc); }
   const s = readJson<SaveFile>(path.join(dir, 'room-stary.json'));
-  assert.strictEqual(s.v, 15);
+  assert.strictEqual(s.v, 16);
   assert.strictEqual(s.tick, old.tick * K);
   assert.deepStrictEqual([D.dayOfTick(s.tick), D.minOfTick(s.tick)], [3, 450], 'deň 3, 7:30 ako predtým');
   assert.deepStrictEqual(s.events.filter(e => e.key !== 'dawn' && !/^(delivery|npc_|fest|spider:|kz:|kriziakTrip|webDawn|weave:|vehSeason|boatDay)/.test(e.key ?? '')).map(e => [e.key, e.at]).sort(), [['cDue:1', 1000 * K], ['hourly', 666 * K], ['vilyEnd:eva', 700 * K]]);

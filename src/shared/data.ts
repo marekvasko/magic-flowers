@@ -7,13 +7,14 @@ import type { Soil as SoilRecord } from './save.ts';
 // ---- Pomocné typy a funkcie ----
 // Ročné obdobie: 0 jar, 1 leto, 2 jeseň, 3 zima
 export type Season = 0 | 1 | 2 | 3;
-// Typ zeme na políčku (záhrada, hory, Les na pomedzí, Les divov)
+// Typ zeme na políčku (záhrada, hory, Les na pomedzí, Les divov, Močiar)
 export type Ground =
   | 'grass' | 'tree' | 'forest' | 'shroom' | 'ring' | 'hut' | 'babka' | 'cauldron' | 'gate' | 'path' | 'water' | 'sand'
   | 'rock' | 'boulder' | 'stall' | 'well' | 'house' | 'lot' | 'majster' | 'icehouse' | 'dielna' | 'dock'
   | 'alp' | 'snow' | 'scree' | 'spruce' | 'cliff' | 'glacier'
   | 'meadow' | 'bush' | 'fern'
-  | 'moss' | 'roots' | 'fungi' | 'glade' | 'giant' | 'trunk' | 'log';
+  | 'moss' | 'roots' | 'fungi' | 'glade' | 'giant' | 'trunk' | 'log'
+  | 'reed';
 // Políčko, ako ho potrebuje chôdza a výška terénu (na serveri aj na klientovi má políčko aj ďalšie údaje)
 export interface GroundTile { readonly g: Ground; readonly ice?: number | undefined }
 export interface Point { readonly x: number; readonly y: number }
@@ -51,7 +52,7 @@ export const SEASON_ICONS: readonly string[] = ['🌱', '☀️', '🍂', '❄�
 export type Soil = 'sand' | 'rich' | 'rock';
 export type FlowerShape = 'bell' | 'hell' | 'cup' | 'star' | 'daisy' | 'spiky' | 'sun' | 'spike' | 'rose' | 'pom' | 'edel' | 'fern' | 'rainbow' | 'lily';
 // ---- Vodné kvety (#38) ----
-// Každé políčko vody patrí k vodnej ploche (jazierko v záhrade, pleso v horách; potok a mŕtve rameno v hre ešte nie sú)
+// Každé políčko vody patrí k vodnej ploche (jazierko v záhrade, pleso v horách, mŕtve rameno v Močiari; potok v hre ešte nie je)
 // a má zónu: breh = voda, ktorá má aspoň z jednej zo 4 strán súš (uhlopriečky sa nerátajú), inak hĺbka.
 // Vodný druh (aqua) rastie len vo vymenovaných vodných plochách a v jednej zóne; sadí sa priamo do vody, bez motyky a zálievky.
 export type WaterBody = 'jazierko' | 'pleso' | 'potok' | 'rameno';
@@ -241,12 +242,12 @@ const LIFE: Readonly<Record<SpeciesId, number>> = {
   lekno: 3, leknica: 3, mociarka: 2, kotvica: 3, leknovec: 2, kosatec: 5, zaruzlie: 4, okrasa: 6, iskernik: 3, riecna: 2, potocnica: 3, veronika: 3
 };
 export const SPECIES: Readonly<Record<SpeciesId, Species>> = mapValues<SpeciesId, SpeciesDef, Species>(SPECIES_DEF, (s, k) => ({ ...s, life: LIFE[k] }));
-// vodné plochy: kde sú v hre (area) a ako o nich hovorí herbár; potok a mŕtve rameno zatiaľ nikde nie sú
+// vodné plochy: kde sú v hre (area) a ako o nich hovorí herbár; potok zatiaľ nikde nie je
 export const WATER_BODIES: Readonly<Record<WaterBody, { readonly area: AreaId | null; readonly where: string }>> = {
   jazierko: { area: 'garden', where: 'v záhradnom jazierku' },
   pleso: { area: 'hory', where: 'v horskom plese' },
   potok: { area: null, where: 'v tečúcej vode potokov a riek' },
-  rameno: { area: null, where: 'v mŕtvych ramenách veľkých riek' }
+  rameno: { area: 'mociar', where: 'v mŕtvom ramene v Močiari' }
 };
 // vodná plocha na ploche area (null = na tej ploche voda nie je)
 export function waterBodyOf(area: string): WaterBody | null {
@@ -281,7 +282,7 @@ export function isWaterSoil(v: unknown): v is SoilRecord {
   return isRecord(p) && typeof p['sp'] === 'string' && isSpeciesId(p['sp']) && typeof p['prog'] === 'number' && typeof p['q'] === 'number';
 }
 export const isAqua = (sp: SpeciesId): boolean => !!SPECIES[sp].aqua;
-// dá sa vodný druh už niekde v hre zasadiť? (potok a mŕtve rameno zatiaľ nie)
+// dá sa vodný druh už niekde v hre zasadiť? (potok zatiaľ nie)
 export const aquaReachable = (a: Aqua): boolean => a.in.some(b => WATER_BODIES[b].area != null);
 // Kde vodný druh rastie – pre herbár aj pre správu pri zlom sadení. Druh, ktorý sa zatiaľ nikde zasadiť nedá, dostane tajomnú otázku.
 export function aquaHint(a: Aqua): string {
@@ -372,6 +373,9 @@ export function masterRoadText(m: Pick<MasterPos, 'to'>): string {
     : 'Majster hodvábu sa ráno vracia na trh – o chvíľu tu bude. 🧵';
 }
 // Krhla v zime na zamrznutej vode bez otvoru (#87): jazierko v záhrade, pleso v horách. Studňa nezamŕza.
+// Močiar (#200): hlásenia po ťuknutí na trstinu či ostrovček z loďky – rovnaké na serveri aj v klientovi
+export const MOCIAR_NO_LANDING = 'V Močiari sa vystúpiť nedá – je tu len voda, trstina a bahno. Do záhrady sa vrátiš cez východný okraj, kadiaľ si priplával(a). 🛶';
+export const MOCIAR_NO_SOIL = 'V Močiari niet suchej zeme – do vody tu sadíš vodné kvety, ostatné pestuj v záhrade. 🪷';
 export function frozenWaterText(area: AreaId): string {
   return area === 'hory' ? 'Pleso je zamrznuté. Vysekaj krompáčom dieru do ľadu, alebo načri vodu zo studne v záhrade. 🧊'
     : 'Jazierko je zamrznuté. Vysekaj krompáčom dieru do ľadu, alebo načri vodu zo studne. 🧊';
@@ -694,14 +698,16 @@ export function mulberry32(a: number): () => number {
 export const RING: Rect = { x0: 2, y0: 2, x1: 4, y1: 4 };
 // ---- Plochy a prechody medzi nimi ----
 // Každá plocha má vlastnú veľkosť (políčka w × h). Hráč je vždy na jednej ploche.
-export type AreaId = 'garden' | 'hory' | 'pomedzie' | 'les';
-export const AREAS: readonly AreaId[] = ['garden', 'hory', 'pomedzie', 'les'];
+export type AreaId = 'garden' | 'hory' | 'pomedzie' | 'les' | 'mociar';
+export const AREAS: readonly AreaId[] = ['garden', 'hory', 'pomedzie', 'les', 'mociar'];
 // Les divov je dvakrát väčší ako záhrada v každom smere
 export const LES_W = 2 * W, LES_H = 2 * H;
-export const AREA_SIZE: Readonly<Record<AreaId, Size>> = { garden: { w: W, h: H }, hory: { w: W, h: H }, pomedzie: { w: W, h: H }, les: { w: LES_W, h: LES_H } };
+// Močiar (#200) je rovnako veľký ako Les divov
+export const MOCIAR_W = LES_W, MOCIAR_H = LES_H;
+export const AREA_SIZE: Readonly<Record<AreaId, Size>> = { garden: { w: W, h: H }, hory: { w: W, h: H }, pomedzie: { w: W, h: H }, les: { w: LES_W, h: LES_H }, mociar: { w: MOCIAR_W, h: MOCIAR_H } };
 export function areaSize(area: string): Size { return lookup(AREA_SIZE, area) || AREA_SIZE.garden; }
-export const AREA_NAMES: Readonly<Record<AreaId, string>> = { garden: 'Záhrada', hory: 'Hory', pomedzie: 'Les na pomedzí', les: 'Les divov' };
-export const AREA_IN: Readonly<Record<AreaId, string>> = { garden: 'v záhrade', hory: 'v horách', pomedzie: 'v Lese na pomedzí', les: 'v Lese divov' };
+export const AREA_NAMES: Readonly<Record<AreaId, string>> = { garden: 'Záhrada', hory: 'Hory', pomedzie: 'Les na pomedzí', les: 'Les divov', mociar: 'Močiar' };
+export const AREA_IN: Readonly<Record<AreaId, string>> = { garden: 'v záhrade', hory: 'v horách', pomedzie: 'v Lese na pomedzí', les: 'v Lese divov', mociar: 'v Močiari' };
 // prechod medzi plochami (stmavnutie s menom): ikona, farba žiary na okrajoch a ozdoby po okrajoch – nová plocha pridá záznam
 export interface AreaFx { readonly icon: string; readonly glow: string; readonly deco: readonly string[] }
 export const AREA_FX: Readonly<Record<AreaId, AreaFx>> = {
@@ -709,9 +715,11 @@ export const AREA_FX: Readonly<Record<AreaId, AreaFx>> = {
   hory: { icon: '🏔️', glow: '#9bb4c8', deco: ['❄️', '🌲', '⛰️', '🪨', '🦅', '❄️'] },
   pomedzie: { icon: '🌳', glow: '#5f8a4a', deco: ['🌳', '🌾', '🦋', '🍃', '🌲', '🌿'] },
   les: { icon: '🌲', glow: '#2f4a3a', deco: ['🌲', '🍄', '🌿', '🦉', '🪵', '🍂'] },
+  mociar: { icon: '🪷', glow: '#5f9aa0', deco: ['🪷', '🌾', '🐸', '🦆', '🌿', '💧'] },
 };
 // Prechody: políčka 'gate' na okraji plochy, každé vedie do svojej cieľovej plochy (to).
 // Záhrada: na severe hory, na východe Les na pomedzí. Z Lesa na pomedzí na severe vedie chodník do Lesa divov.
+// Do Močiara nevedie žiadny prechod – ide sa len loďkou cez okraj jazierka (BOAT_CROSS, #200).
 export const POMEDZIE_NORTH: readonly [number, number] = [9, 10]; // stĺpce chodníka na severnom okraji Lesa na pomedzí (prechod do Lesa divov)
 export const LES_SOUTH: readonly [number, number] = [19, 20];     // stĺpce prechodu na južnom okraji Lesa divov (späť do Lesa na pomedzí)
 export interface Gate { readonly x: number; readonly y: number; readonly to: AreaId }
@@ -719,7 +727,8 @@ export const GATES: Readonly<Record<AreaId, readonly Gate[]>> = {
   garden: [{ x: 16, y: 0, to: 'hory' }, { x: 17, y: 0, to: 'hory' }, { x: W - 1, y: 25, to: 'pomedzie' }, { x: W - 1, y: 26, to: 'pomedzie' }],
   hory: [{ x: 9, y: H - 1, to: 'garden' }, { x: 10, y: H - 1, to: 'garden' }],
   pomedzie: [{ x: 0, y: 25, to: 'garden' }, { x: 0, y: 26, to: 'garden' }, ...POMEDZIE_NORTH.map((x): Gate => ({ x, y: 0, to: 'les' }))],
-  les: LES_SOUTH.map((x): Gate => ({ x, y: LES_H - 1, to: 'pomedzie' }))
+  les: LES_SOUTH.map((x): Gate => ({ x, y: LES_H - 1, to: 'pomedzie' })),
+  mociar: []
 };
 // Príchodové miesto pre každý prechod (odkiaľ > kam): voľné políčko hneď vedľa prechodu v cieľovej ploche
 export const ARRIVE: Readonly<Partial<Record<`${AreaId}>${AreaId}`, Point>>> = {
@@ -773,7 +782,7 @@ export function glacierLevels(g: readonly Ground[]): number[] {
   return dist.map(d => Math.min(GLACIER_TOP, 2 * d));
 }
 // seed: Les na pomedzí a Les divov majú rozloženie podľa semienka sveta (pre záhradu a hory sa ignoruje)
-export function buildArea(area: string, seed: number): Ground[] { return area === 'hory' ? buildMountains() : area === 'pomedzie' ? buildPomedzie(seed) : area === 'les' ? buildLes(seed) : buildMap(); }
+export function buildArea(area: string, seed: number): Ground[] { return area === 'hory' ? buildMountains() : area === 'pomedzie' ? buildPomedzie(seed) : area === 'les' ? buildLes(seed) : area === 'mociar' ? buildMociar() : buildMap(); }
 export const SPAWN: Point = { x: 10.5, y: 30.5 };
 export const BABKA: Point = { x: 15, y: 5 };
 
@@ -876,9 +885,10 @@ export function boatCorners(x: number, y: number): [number, number][] {
   const r = DOCK.r;
   return [[x - r, y - r], [x + r, y - r], [x - r, y + r], [x + r, y + r]];
 }
-// Môže loďka stáť na (x, y)? tiles = políčka záhrady (W × H)
-export function boatFits(tiles: readonly (GroundTile | null | undefined)[], x: number, y: number): boolean {
-  return boatCorners(x, y).every(([cx, cy]) => cx >= 0 && cy >= 0 && cx < W && cy < H && tiles[Math.floor(cy) * W + Math.floor(cx)]?.g === 'water');
+// Môže loďka stáť na (x, y)? tiles = políčka plochy širokej w (záhrada, alebo Močiar – #200)
+export function boatFits(tiles: readonly (GroundTile | null | undefined)[], x: number, y: number, w = W): boolean {
+  const h = tiles.length / w;
+  return boatCorners(x, y).every(([cx, cy]) => cx >= 0 && cy >= 0 && cx < w && cy < h && tiles[Math.floor(cy) * w + Math.floor(cx)]?.g === 'water');
 }
 // Pevná zem, na ktorej môže stáť hráč (aj mólo, nie voda)
 export function isLand(t: GroundTile | null | undefined): t is GroundTile { return passable(t) && t.g !== 'water'; }
@@ -902,8 +912,73 @@ export function deepWater(tiles: readonly (GroundTile | null | undefined)[], w =
 // Plochy s ozdobnými leknami na vode (textúra aj 3D): len pleso v horách. V jazierku v záhrade nie sú – skutočné
 // vodné kvety prinesie #38.
 export const LILY_AREAS: readonly string[] = ['hory'];
-// Okraj mapy, cez ktorý raz loďka pôjde do Močiara: políčka vody na západnom okraji záhrady (zatiaľ len označené)
+// Okraj mapy, cez ktorý loďka prejde do Močiara (#200): políčka vody na západnom okraji záhrady, označené bójkami
 export const POND_EDGE: readonly Point[] = NEW_POND.filter(i => i % W === 0).map(i => ({ x: 0, y: Math.floor(i / W) }));
+
+// ---- Močiar (#200): piata plocha, kam sa dá dostať len loďkou cez okraj jazierka ----
+// Voda (mŕtve rameno, #38) plná ostrovčekov: trstina ('reed') a stromy. Na súš sa tu nedá vystúpiť – všetko sa robí
+// z loďky (sadenie a zber vodných kvetov). Rozloženie je rovnaké v každom svete (generátor s pevným semienkom),
+// preto zónu vody (breh / hĺbka) pozná server aj klient bez stavu sveta (waterSpot).
+// Na východnom okraji je brána z bójok (MOCIAR_EDGE) – tadiaľ sa loďka vracia do záhrady.
+const MOCIAR_SEED = 0x30c1a2, MOCIAR_GATE_Y = MOCIAR_H / 2, MOCIAR_GATE_H = 6;
+export const MOCIAR_EDGE: readonly Point[] = Array.from({ length: MOCIAR_GATE_H }, (_, k) => ({ x: MOCIAR_W - 1, y: MOCIAR_GATE_Y - MOCIAR_GATE_H / 2 + k }));
+export type BoatArea = 'garden' | 'mociar';
+// Kde sa loďka objaví po preplávaní okraja (stred loďky, hneď vedľa bójok) a kam ukazuje prova
+const POND_EDGE_Y = POND_EDGE.reduce((s, p) => s + p.y + 0.5, 0) / Math.max(1, POND_EDGE.length);
+export const BOAT_ARRIVE: Readonly<Record<BoatArea, Point & { readonly a: number }>> = {
+  mociar: { x: MOCIAR_W - 1.6, y: MOCIAR_GATE_Y, a: Math.PI },   // zo záhrady: pri východnom okraji Močiara, provou na západ
+  garden: { x: 1.6, y: Math.floor(POND_EDGE_Y) + 0.5, a: 0 }      // z Močiara: pri západnom okraji jazierka, provou na východ
+};
+// Je loďka so stredom (x, y) na okraji, cez ktorý sa prepláva na druhú plochu? Vráti cieľovú plochu, inak null.
+// Okraj je stĺpec bójok: v záhrade x = 0, v Močiari x = MOCIAR_W − 1 (len riadky s bójkami).
+export function boatCross(area: BoatArea, x: number, y: number): BoatArea | null {
+  const tx = Math.floor(x), ty = Math.floor(y);
+  if (area === 'garden') return POND_EDGE.some(p => p.x === tx && p.y === ty) ? 'mociar' : null;
+  return MOCIAR_EDGE.some(p => p.x === tx && p.y === ty) ? 'garden' : null;
+}
+let mociarMap: readonly Ground[] | null = null;
+export function buildMociar(): Ground[] {
+  if (mociarMap) return [...mociarMap];
+  const w = MOCIAR_W, h = MOCIAR_H, g = new Array<Ground>(w * h).fill('water'), rnd = mulberry32(MOCIAR_SEED);
+  const ri = (a: number, b: number): number => a + Math.floor(rnd() * (b - a + 1));
+  const inside = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < w && y < h;
+  // voľná voda pri bráne: kanál od východného okraja, kam loďka priplává a kde sa môže otočiť
+  const gate = (x: number, y: number): boolean => x >= w - 9 && Math.abs(y + 0.5 - MOCIAR_GATE_Y) <= MOCIAR_GATE_H / 2 + (x < w - 3 ? 2 : 0);
+  // okraj plochy: nerovný pás trstiny a stromov (hrubý 2 – 4 políčka), aby Močiar nekončil holou hranou vody
+  const rim = new Array<number>(2 * (w + h)).fill(0).map(() => 2 + rnd() * 2);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (gate(x, y)) continue;
+    const d = Math.min(x, y, w - 1 - x, h - 1 - y), k = d === x ? y : d === y ? h + x : d === w - 1 - x ? h + w + y : 2 * h + w + x;
+    const t = (must(rim[k]) + must(rim[(k + 1) % rim.length])) / 2;
+    if (d < t) g[y * w + x] = d < t - 1.4 ? 'tree' : 'reed';
+  }
+  // ostrovčeky: nepravidelné škvrny – v strede stromy, okolo trstina; menšie sú celé z trstiny
+  for (let n = 0; n < 26; n++) {
+    const cx = ri(5, w - 6) + rnd(), cy = ri(5, h - 6) + rnd(), rx = 1 + rnd() * 2.2, ry = 1 + rnd() * 2.2, woods = rnd() < 0.6, ph = rnd() * 6.28;
+    for (let y = Math.floor(cy - ry - 1); y <= cy + ry + 1; y++) for (let x = Math.floor(cx - rx - 1); x <= cx + rx + 1; x++) {
+      if (!inside(x, y) || gate(x, y)) continue;
+      const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry, wob = 1 + 0.22 * Math.sin(Math.atan2(dy, dx) * 3 + ph), d = Math.hypot(dx, dy) / wob;
+      if (d >= 1) continue;
+      g[y * w + x] = woods && d < 0.55 && rnd() < 0.8 ? 'tree' : 'reed';
+    }
+  }
+  // roztrúsené trsy trstiny na voľnej vode
+  for (let n = 0; n < 34; n++) { const x = ri(4, w - 5), y = ri(4, h - 5); if (!gate(x, y)) g[y * w + x] = 'reed'; }
+  // voda, kam sa loďka od brány nedostane (uzavreté zálivy), zarastie trstinou – každé políčko vody je na dosah z loďky
+  const start = Math.floor(BOAT_ARRIVE.mociar.y) * w + Math.floor(BOAT_ARRIVE.mociar.x), seen = new Uint8Array(w * h), q = [start];
+  seen[start] = 1;
+  for (let k = 0; k < q.length; k++) {
+    const i = must(q[k]), x = i % w, y = (i / w) | 0;
+    for (const [dx, dy] of NEIGHBORS) {
+      const nx = x + dx, ny = y + dy, j = ny * w + nx;
+      if (!inside(nx, ny) || seen[j] || g[j] !== 'water') continue;
+      seen[j] = 1; q.push(j);
+    }
+  }
+  for (let i = 0; i < g.length; i++) if (g[i] === 'water' && !seen[i]) g[i] = 'reed';
+  mociarMap = g;
+  return [...g];
+}
 
 // ---- Hory: druhá hracia plocha (rovnaká veľkosť ako záhrada) ----
 // Hore skalné steny a ľadovec, v strede sutina s plesom, dole horská lúka so smrekmi a chodník do záhrady.
@@ -1189,7 +1264,7 @@ export function darkAt(area: string, y: number): number {
   return r ? Math.max(0, Math.min(1, (r.from - y) / (r.from - r.to))) : 0;
 }
 
-export const BLOCK: Readonly<Partial<Record<Ground, 1>>> = { tree: 1, water: 1, hut: 1, babka: 1, cauldron: 1, stall: 1, well: 1, boulder: 1, house: 1, cliff: 1, glacier: 1, spruce: 1, icehouse: 1, dielna: 1, bush: 1, giant: 1, trunk: 1, log: 1 };
+export const BLOCK: Readonly<Partial<Record<Ground, 1>>> = { tree: 1, water: 1, hut: 1, babka: 1, cauldron: 1, stall: 1, well: 1, boulder: 1, house: 1, cliff: 1, glacier: 1, spruce: 1, icehouse: 1, dielna: 1, bush: 1, giant: 1, trunk: 1, log: 1, reed: 1 };
 // Políčko so zemou g sa nedá prejsť (budova, strom, voda…); null / undefined = mimo plochy alebo zatiaľ prázdne
 const blocks = (g: Ground | null | undefined): boolean => g != null && !!BLOCK[g];
 // Výška terénu v podkockách (pol bloku) podľa typu zeme – zdieľa ju 3D svet (world3d.js) aj chôdza
@@ -1214,14 +1289,15 @@ export const TILLABLE: Readonly<Partial<Record<Ground, TillKind>>> = { grass: 'n
 // Prázdne obrobené políčko môže motykou zarovnať ktokoľvek zo záhrady, nielen ten, kto ho prekopal (spoločné pole)
 export const canLevel = (t: { readonly s?: { readonly p: unknown } | null | undefined } | null | undefined): boolean => !!(t && t.s && !t.s.p);
 
-export function isShade(tiles: readonly (GroundTile | null | undefined)[], x: number, y: number): boolean {
-  const t = tiles[y * W + x];
+// w = šírka plochy (Močiar je širší ako záhrada, #200)
+export function isShade(tiles: readonly (GroundTile | null | undefined)[], x: number, y: number, w = W): boolean {
+  const h = tiles.length / w, t = tiles[y * w + x];
   if (!t) return false;
   if (t.g === 'forest' || t.g === 'ring') return true;
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
     const nx = x + dx, ny = y + dy;
-    if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-    const n = tiles[ny * W + nx];
+    if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+    const n = tiles[ny * w + nx];
     if (n && (n.g === 'tree' || n.g === 'hut' || n.g === 'house')) return true;
   }
   return false;

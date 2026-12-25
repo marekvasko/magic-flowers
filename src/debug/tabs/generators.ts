@@ -57,7 +57,7 @@ const CSS = `
 
 // Farby políčok pôdorysu (stromy podľa druhu, ktorý by na políčku rástol)
 const TILE: Readonly<Partial<Record<Ground, string>>> = {
-  grass: '#86c255', meadow: '#a6d46c', forest: '#5f9a46', fern: '#4b8a3a', bush: '#2f6f2a', shroom: '#c0533a', ring: '#b07fd0',
+  grass: '#86c255', meadow: '#a6d46c', forest: '#5f9a46', fern: '#4b8a3a', bush: '#2f6f2a', reed: '#b7a45a', shroom: '#c0533a', ring: '#b07fd0',
   path: '#d9b77e', gate: '#f0a030', lot: '#cfc6b4', sand: '#ecd9a0', water: '#4aa3df', rock: '#a9a39a', boulder: '#7d776f',
   cliff: '#5f5a54', scree: '#b7b1a6', snow: '#f2f6f9', glacier: '#9fd0ec', alp: '#8cc76a',
   house: '#8b5a2b', hut: '#f0e6d0', babka: '#e07bb0', cauldron: '#2b2b33', well: '#3a6ea5', stall: '#e53935',

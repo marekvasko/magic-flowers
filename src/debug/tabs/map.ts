@@ -283,6 +283,7 @@ export function mount(el: HTMLElement, ctx0: TabCtx): TabInstance {
     if (m.source === 'room' && on('v')) for (const v of vehicles) if (v.bought && v.area === m.area) drawVehicle(g, v);
     // okraj jazierka smerom do Močiara (#160): červená čiarka na okraji mapy
     if (m.area === 'garden') { g.fillStyle = COL.edge; for (const p of D.POND_EDGE) g.fillRect(p.x, p.y + 0.15, 0.14, 0.7); }
+    if (m.area === 'mociar') { g.fillStyle = COL.edge; for (const p of D.MOCIAR_EDGE) g.fillRect(p.x + 0.86, p.y + 0.15, 0.14, 0.7); } // a späť do záhrady (#200)
     // loďka (#160): podlhovastý trup v smere prove; prevrátená (zima) na móle šedá s krížikom
     if (m.source === 'room' && on('k') && m.boat) {
       const b = m.boat, last = D.DOCK.tiles[D.DOCK.tiles.length - 1], bx = b.flip && last ? last.x + 0.5 : b.x, by = b.flip && last ? last.y + 0.5 : b.y, a = b.flip ? Math.PI / 2 : b.a;

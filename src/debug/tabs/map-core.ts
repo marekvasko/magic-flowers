@@ -30,7 +30,7 @@ export const KINDS: Readonly<Partial<Record<Ground, Kind>>> = {
   path: 'path', roots: 'path',
   ring: 'clearing', glade: 'clearing',
   water: 'water', glacier: 'glacier',
-  tree: 'tree', spruce: 'tree', giant: 'giant', trunk: 'trunk', bush: 'bush', shroom: 'shroom',
+  tree: 'tree', spruce: 'tree', giant: 'giant', trunk: 'trunk', bush: 'bush', reed: 'bush', shroom: 'shroom',
   boulder: 'rock', log: 'log',
   hut: 'building', house: 'building', stall: 'building', well: 'building', cauldron: 'building', babka: 'building', icehouse: 'building', dielna: 'building', majster: 'lot',
   lot: 'lot', gate: 'gate', dock: 'dock'
@@ -98,6 +98,9 @@ export function buildTiles(D: D, area: string, opt?: { state?: MapState | null; 
   }
   // mólo a loďka (dock.ts applyDock): políčka móla sú voda, kým mólo nestojí
   const dock = field('dock'), kbuilt = area === 'garden' && builtOf(dock);
+  // loďka je v záhrade alebo v Močiari (#200) – kreslí sa na ploche, kde práve je
+  const mociar = area === 'mociar' ? field('mociar') : null;
+  const boatArea = isRecord(dock) && dock['area'] === 'mociar' ? 'mociar' : 'garden';
   const klot = new Set<number>(area === 'garden' ? D.DOCK.tiles.map(p => p.y * w + p.x) : []);
   // zem zmenená cheatom (#153): plocha → index → { g, was } (server: Areas.applyGround)
   const ground = st && st.ground ? st.ground[D.AREAS.find(a => a === area) ?? 'garden'] : null;
@@ -115,12 +118,13 @@ export function buildTiles(D: D, area: string, opt?: { state?: MapState | null; 
       maxIce = Math.max(maxIce, top);
     }
     if (g === 'water' && s['cut']) t.cut = 1;
-    const hs = area === 'hory' && g === 'water' ? s['s'] : undefined; // vodný kvet v plese (#38, ako Ice.loadHory)
+    const ms = area === 'mociar' && g === 'water' && isRecord(mociar) ? mociar[String(i)] : undefined; // vodný kvet v Močiari (#200, ako Areas.loadMociar)
+    const hs = area === 'hory' && g === 'water' ? s['s'] : ms; // vodný kvet v plese (#38, ako Ice.loadHory)
     const soil = soils?.[i]?.s ?? (D.isWaterSoil(hs) ? hs : undefined);
     if (soil) t.s = soil; // pôda a rastlina (záhrada, vodné kvety v plese)
     return t;
   });
-  return { area, w, h, seed, seeded, source: st ? 'room' : 'seed', tiles, maxIce, boat: kbuilt ? boatOf(dock) : null, deep: area === 'garden' ? new Set(D.deepWater(tiles, w)) : new Set() };
+  return { area, w, h, seed, seeded, source: st ? 'room' : 'seed', tiles, maxIce, boat: builtOf(dock) && boatArea === area ? boatOf(dock) : null, deep: area === 'garden' ? new Set(D.deepWater(tiles, w)) : new Set() };
 }
 // Loďka z uloženého móla (JSON zo sveta)
 function boatOf(dock: unknown): MapBoat | null {

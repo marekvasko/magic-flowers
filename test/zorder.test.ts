@@ -25,8 +25,7 @@ test('posun hĺbky: zem bez posunu, vyššia priorita = bližšie ku kamere, len
   assert.ok(Math.abs(Z.depthBias('prop').units) <= 32, 'posun je len pár krokov hĺbky – skutočne rozdielne hĺbky nemení');
 });
 
-test('jemné modely: mólo a kolíky okraja majú svoju prioritu, ostatné modely sa kreslia ako doteraz', () => {
+test('jemné modely: mólo má svoju prioritu, ostatné modely sa kreslia ako doteraz', () => {
   assert.strictEqual(Z.fineSurface('dock'), 'dock');
-  assert.strictEqual(Z.fineSurface('edge'), 'prop');
-  for (const t of ['house', 'tree', 'rock', 'icehouse', 'dielna', 'toString', 'constructor']) assert.strictEqual(Z.fineSurface(t), null, t);
+  for (const t of ['edge', 'house', 'tree', 'rock', 'icehouse', 'dielna', 'toString', 'constructor']) assert.strictEqual(Z.fineSurface(t), null, t);
 });

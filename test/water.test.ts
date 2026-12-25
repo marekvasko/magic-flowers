@@ -82,14 +82,14 @@ test('druhy: 12 vodných kvetov; každý má vodnú plochu a zónu, tajomnú ná
     assert.doesNotMatch(hint, /zatiaľ|implement|neskôr/i, 'nápoveda neprezrádza, že to v hre ešte nie je');
     assert.strictEqual(/Kam sa k nim dostaneš\?/.test(hint), !D.aquaReachable(a), sp);
   }
-  // päť scenárov: len jazierko, jazierko aj pleso, len pleso, potok, mŕtve rameno
+  // päť scenárov: jazierko (aj mŕtve rameno v Močiari, #200), jazierko aj pleso, len pleso, potok, len mŕtve rameno
   const where = (sp: SpeciesId): string[] => must(D.SPECIES[sp].aqua).in.filter(b => D.WATER_BODIES[b].area).sort();
-  assert.deepStrictEqual(where('lekno'), ['jazierko']);
+  assert.deepStrictEqual(where('lekno'), ['jazierko', 'rameno']);
   assert.deepStrictEqual(where('mociarka'), ['jazierko', 'pleso']);
   assert.deepStrictEqual(where('iskernik'), ['pleso']);
-  assert.deepStrictEqual([where('riecna'), where('kotvica')], [[], []]);
+  assert.deepStrictEqual([where('riecna'), where('kotvica')], [[], ['rameno']]);
   assert.match(D.aquaHint(must(D.SPECIES.riecna.aqua)), /tečúcej vode/);
-  assert.match(D.aquaHint(must(D.SPECIES.kotvica.aqua)), /mŕtvych ramenách/);
+  assert.match(D.aquaHint(must(D.SPECIES.kotvica.aqua)), /mŕtvom ramene v Močiari\.$/, 'mŕtve rameno je v Močiari (#200) – nápoveda už nie je tajomná');
 });
 
 test('sadenie do jazierka: bez motyky, správna zóna a obdobie, zaberie miesto v povolení; zlé miesto dá slovenskú správu', () => {
@@ -101,7 +101,7 @@ test('sadenie do jazierka: bez motyky, správna zóna a obdobie, zaberie miesto 
   assert.match(plantIn(w, 'garden', spot('garden', 'shore') + 1, 'mociarka') ?? '', /potrebuje hlbokú vodu/);
   assert.strictEqual(plantIn(w, 'garden', deep, 'mociarka'), undefined, 'jarná močiarka do hĺbky');
   assert.match(plantIn(w, 'garden', deep + 1, 'iskernik') ?? '', /^Iskerník zakoreňujúci tu nevyrastie\. .*horskom plese/);
-  assert.match(plantIn(w, 'garden', deep + 1, 'kotvica') ?? '', /mŕtvych ramenách.*Kam sa k nim dostaneš\?/);
+  assert.match(plantIn(w, 'garden', deep + 1, 'kotvica') ?? '', /^Kotvica plávajúca tu nevyrastie\. .*mŕtvom ramene v Močiari\.$/);
   assert.match(plantIn(w, 'garden', deep + 1, 'lekno') ?? '', /sadí v období: Leto/);
   assert.match(plantIn(w, 'garden', deep + 1, 'tulipan') ?? '', /vo vode nevyrastie/);
   // vodné semienko na súši (aj na prekopanej zemi)

@@ -1,16 +1,16 @@
-// Plochy sveta (záhrada, hory, Les na pomedzí, Les divov): políčka každej plochy, hranice, prechody a príchodové miesta.
+// Plochy sveta (záhrada, hory, Les na pomedzí, Les divov, Močiar): políčka každej plochy, hranice, prechody a príchodové miesta.
 // Čisté funkcie nad stavom sveta (room) – server ich len volá.
 // room.tiles = záhrada, room.hory = hory (ice.js), room.pomedzie = Les na pomedzí (len zo semienka room.pomedzieSeed),
 // room.les = Les divov (rozloženie zo semienka room.lesSeed, uložené so svetom – saveLes / loadLes)
 import crypto from 'node:crypto';
 import * as D from '../shared/data.ts';
 import type { AreaId } from '../shared/data.ts';
-import type { GroundOverrides } from '../shared/save.ts';
+import type { GroundOverrides, SavedMociar } from '../shared/save.ts';
 import { isPlaceable } from '../shared/cheats.ts';
-import { lookup, must } from '../shared/util.ts';
+import { isRecord, lookup, must } from '../shared/util.ts';
 import type { AreaTilesWorld, Tile } from './world.ts';
 
-const AREA_TILES: Readonly<Partial<Record<AreaId, 'hory' | 'pomedzie' | 'les'>>> = { hory: 'hory', pomedzie: 'pomedzie', les: 'les' };
+const AREA_TILES: Readonly<Partial<Record<AreaId, 'hory' | 'pomedzie' | 'les' | 'mociar'>>> = { hory: 'hory', pomedzie: 'pomedzie', les: 'les', mociar: 'mociar' };
 export function areaTiles(room: AreaTilesWorld, area: string): Tile[] { return room[lookup(AREA_TILES, area) || 'tiles']; }
 export function newSeed(): number { return crypto.randomBytes(4).readUInt32LE(0); }
 
@@ -34,6 +34,22 @@ export function applyGround(room: AreaTilesWorld, ground: GroundOverrides | null
   }
 }
 export function loadLes(saved: unknown, seed: number): Tile[] { return (D.decodeLes(saved) || D.buildLes(seed)).map(g => ({ g })); }
+
+// Močiar (#200): zem je vždy z generátora (rovnaká v každom svete), ukladajú sa len vodné kvety (index políčka → pôda).
+// Neplatné záznamy (zlý index, nie voda, nie vodný kvet) sa preskočia.
+export function loadMociar(saved: unknown): Tile[] {
+  const tiles: Tile[] = D.buildMociar().map(g => ({ g }));
+  if (isRecord(saved)) for (const [k, s] of Object.entries(saved)) {
+    const t = tiles[Number(k)];
+    if (t && t.g === 'water' && D.isWaterSoil(s)) t.s = s;
+  }
+  return tiles;
+}
+export function saveMociar(mociar: readonly Tile[]): SavedMociar {
+  const out: SavedMociar = {};
+  mociar.forEach((t, i) => { if (t.s) out[String(i)] = t.s; });
+  return out;
+}
 
 // Je políčko (x, y) na ploche?
 export function inside(area: string, x: number, y: number): boolean { const { w, h } = D.areaSize(area); return x >= 0 && y >= 0 && x < w && y < h; }

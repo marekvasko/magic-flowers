@@ -155,7 +155,7 @@ const tileIn = (s: GameSlices, area: AreaId, i: number): Tile => must(sl(s, `til
 // Vodné políčko (#38): kvet sa sadí priamo do vody a zaberá miesto v spoločnom povolení, kým na ňom niečo rastie
 const waterKeys = (area: AreaId | undefined, i: number): string[] => (D.waterSpot(area || 'garden', i) ? ['plotsUsed'] : []);
 const WATER_PERMIT = (lim: number): string => `Spoločné povolenie záhrady je na ${lim} políčok a všetky sú obsadené (ráta sa aj voda s kvetmi). Väčšie povolenie môže pre všetkých kúpiť ktokoľvek na trhu (záložka Vylepšiť).`;
-// Políčko vody, kde sa sadia vodné kvety (jazierko, pleso): zber, odstránenie uhynutej rastliny, sadenie; undefined = nič z toho
+// Políčko vody, kde sa sadia vodné kvety (jazierko, pleso, mŕtve rameno v Močiari): zber, odstránenie uhynutej rastliny, sadenie; undefined = nič z toho
 function waterAct(t: Tile, area: AreaId, key: PlayerKey, i: number, item: string): ActInput | { toast: string } | null | undefined {
   if (t.g !== 'water' || !D.waterSpot(area, i)) return undefined;
   const p = t.s && t.s.p, a = area === 'garden' ? {} : { area };
@@ -277,7 +277,8 @@ export function resolveAct(world: GameWorld, presence: readonly Presence[] | nul
       return { toast: area === 'hory'
         ? 'V horách je pôda kamenistá a studená. Pestuj radšej v záhrade. 🏔️'
         : area === 'les' ? 'V Lese divov je príliš tma – nič by tu nevyrástlo. Pestuj v záhrade. 🌲'
-          : 'Les na pomedzí je divý – tu sa nepestuje. Pestuj v záhrade. 🌳' };
+          : area === 'mociar' ? D.MOCIAR_NO_SOIL
+            : 'Les na pomedzí je divý – tu sa nepestuje. Pestuj v záhrade. 🌳' };
     }
     if (item.startsWith('po_')) {
       if (['rast', 'jar', 'hojnost'].includes(item.slice(3))) return { toast: 'Tento elixír pôsobí na záhony – použi ho v záhrade. 🌱' };

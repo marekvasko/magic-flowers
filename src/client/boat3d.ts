@@ -55,7 +55,7 @@ export function createBoat3d(ctx: Boat3dCtx): Boat3d {
   // kde je loďka: veslár (ja – moja poloha, iný – jeho plynulá poloha), inak poloha zo servera; smer provy
   function target(): { x: number; y: number; a: number; flip: boolean } | null {
     const d = S.dock;
-    if (!d || !d.built || S.area !== 'garden') return null;
+    if (!d || !d.built || S.area !== d.area) return null; // loďka je v záhrade alebo v Močiari (#200)
     if (d.flip) { const p = D.DOCK.tiles[0] ?? D.DOCK.land; return { x: p.x + 0.5, y: p.y + D.DOCK.tiles.length / 2, a: Math.PI / 2, flip: true }; }
     const rower = d.seats[0];
     if (rower && rower === keyOf(S.name)) return { x: S.me.x, y: S.me.y, a: S.me.a ?? d.boat.a, flip: false };
@@ -102,7 +102,7 @@ export function createBoat3d(ctx: Boat3dCtx): Boat3d {
   // miesto hráča v loďke: nad lavičkou (len pre meno; jeho postavička je nakreslená v obrázku loďky)
   function seat(who: Who | null): Seat | null {
     const d = S.dock;
-    if (!d || !d.built || d.flip || S.area !== 'garden' || !cur || !sprite.visible) return null;
+    if (!d || !d.built || d.flip || S.area !== d.area || !cur || !sprite.visible) return null;
     const i = who ? d.seats.findIndex(k => isSeat(who, k)) : d.seats.indexOf(keyOf(S.name));
     if (i < 0) return null;
     // smer provy vo svete pre nakreslený pohľad (uhol na obrazovke mínus natočenie kamery)
