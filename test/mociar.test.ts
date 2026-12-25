@@ -215,15 +215,32 @@ test('v Močiari sa nedá vystúpiť ani nastúpiť; z loďky sa sadia a zbieraj
   assert.deepStrictEqual([w.plotsUsed, Econ.plotsUsedOf(w.tiles, w.hory, w.objects, w.mociar)], [1, 1]);
   assert.ok(applied(tap(w, 'ana', shore.x, shore.y, 'seed_okrasa') as Out));
   assert.deepStrictEqual([w.plotsUsed, Econ.plotsUsedOf(w.tiles, w.hory, w.objects, w.mociar)], [2, 2]);
-  // ráno rastie ako v jazierku; zrelú kotvicu hráč z loďky zoberie
-  const grown = (): boolean => (mTile(w, deep.x, deep.y).s?.p?.prog ?? 0) >= D.SPECIES.kotvica.days;
-  assert.strictEqual(mTile(w, deep.x, deep.y).s?.p?.prog, 0);
-  for (let d = 0; d < 2 * D.SPECIES.kotvica.days && !grown(); d++) { w.tick += TPD; run(w, { type: 'dawn', data: null, id: 'd#' + (++seq) }); }
-  assert.ok(grown(), 'kotvica v Močiari dorástla');
+  // ráno rastie ako v jazierku (kotvica chce slnko: na slnku 1 za deň, v tieni stromu polovicu); zrelú hráč z loďky zoberie
+  const rate = D.isShade(w.mociar, deep.x, deep.y, MW) ? 0.5 : 1;
+  for (let d = 1; d <= 3; d++) { // tri letné rána (štvrté by už bola jeseň)
+    w.tick += TPD; run(w, { type: 'dawn', data: null, id: 'd#' + (++seq) });
+    assert.strictEqual(mTile(w, deep.x, deep.y).s?.p?.prog, d * rate, 'ráno ' + d);
+  }
+  must(mTile(w, deep.x, deep.y).s?.p ?? undefined).prog = D.SPECIES.kotvica.days; // dorástla
   assert.ok(applied(tap(w, 'ana', deep.x, deep.y) as Out));
   assert.ok((save(w, 'ana').inv.fl_kotvica ?? 0) >= 1, 'kvety kotvice v batohu');
   assert.strictEqual(mTile(w, deep.x, deep.y).s ?? null, null, 'voda je po zbere voľná');
   assert.strictEqual(w.plotsUsed, Econ.plotsUsedOf(w.tiles, w.hory, w.objects, w.mociar));
+});
+
+test('rast v Močiari: tieň sa hľadá podľa šírky Močiara (nie záhrady) – voda pri strome je v tieni, voľná voda na slnku', () => {
+  const tiles = Areas.loadMociar(null), g = tiles.map(t => t.g);
+  const treeNear = (i: number): boolean => {
+    const x = i % MW, y = Math.floor(i / MW);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = x + dx, ny = y + dy; if (nx >= 0 && ny >= 0 && nx < MW && ny < MH && g[ny * MW + nx] === 'tree') return true; }
+    return false;
+  };
+  const water = g.map((v, i) => i).filter(i => g[i] === 'water');
+  for (const i of water) assert.strictEqual(D.isShade(tiles, i % MW, Math.floor(i / MW), MW), treeNear(i), 'políčko ' + i);
+  const shady = must(water.find(treeNear)), sunny = must(water.find(i => !treeNear(i) && Math.floor(i / MW) > D.H)); // aj riadky, ktoré záhrada nemá
+  for (const i of [shady, sunny]) must(tiles[i]).s = { k: 'water', w: 1, r: 0, p: { sp: 'leknovec', prog: 0, q: 3, dry: 0 }, o: 'ana' };
+  for (const i of [shady, sunny]) Events.growPlant(tiles, i, D.DAYS_PER_SEASON * TPD + D.DAWN_TICK, 1, false, MW);
+  assert.deepStrictEqual([must(tiles[shady]).s?.p?.prog, must(tiles[sunny]).s?.p?.prog], [0.5, 1], 'leknovec chce slnko');
 });
 
 test('kým je loďka v Močiari, v záhrade sa do nej nenastúpi; ťuknutie na mólo povie, kde je', () => {

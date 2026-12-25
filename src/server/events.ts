@@ -26,10 +26,11 @@ const TPD = D.TICKS_PER_DAY;
 
 // ---------- Rast ----------
 // Ranný rast rastliny na políčku i (tiles = políčka záhrady alebo hôr, se = obdobie, eternal = večná jar)
-export function growPlant(tiles: readonly Tile[], i: number, tick: number, se: Season, eternal: boolean): void {
+// w = šírka plochy (záhrada a hory D.W, Močiar D.MOCIAR_W) – tieň sa hľadá medzi susedmi políčka
+export function growPlant(tiles: readonly Tile[], i: number, tick: number, se: Season, eternal: boolean, w = D.W): void {
   const t = must(tiles[i]), s = t.s, p = s && s.p;
   if (!s || !p || p.d) return;
-  growOne(p, s, D.isShade(tiles, i % D.W, Math.floor(i / D.W)), tick, se, eternal);
+  growOne(p, s, D.isShade(tiles, i % w, Math.floor(i / w), w), tick, se, eternal);
 }
 // Ranný rast jednej rastliny p v pôde s (poliata w, pohnojená r, druh pôdy k) – na políčku aj na bode záhonu (#179)
 export function growOne(p: Plant, s: Pick<Soil, 'w' | 'r' | 'k'>, shade: boolean, tick: number, se: Season, eternal: boolean): void {
@@ -110,7 +111,7 @@ const OWN: { [T in keyof EventInputs]: GameProposer<EventInputs[T]> } = {
       const hory = sl(s, 'tile:hory:*'); // vodné kvety v plese (#38)
       for (let i = 0; i < hory.length; i++) growPlant(hory, i, tick, se, s.eternal);
       const mociar = maybe(s, 'tile:mociar:*'); // vodné kvety v mŕtvom ramene (#200); čiastočné svety v testoch Močiar nemajú
-      if (mociar) for (let i = 0; i < mociar.length; i++) if (must(mociar[i]).s) growPlant(mociar, i, tick, se, s.eternal);
+      if (mociar) for (let i = 0; i < mociar.length; i++) if (must(mociar[i]).s) growPlant(mociar, i, tick, se, s.eternal, D.MOCIAR_W);
       // záhony (#179): každý kvet rastie ako na políčku, poliaty a pohnojený je celý záhon naraz
       const zs = Obj.zahony(s.objects);
       for (const z of zs) for (const sp of z.spots) if (sp.p) { growOne(sp.p, { w: z.w, r: z.r, k: 'normal' }, D.isShade(tiles, z.x, z.y), tick, se, s.eternal); revealOne(sp.p, z.o, sl(s, 'save:*')); }

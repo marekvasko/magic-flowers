@@ -1286,14 +1286,15 @@ export const TILLABLE: Readonly<Partial<Record<Ground, TillKind>>> = { grass: 'n
 // Prázdne obrobené políčko môže motykou zarovnať ktokoľvek zo záhrady, nielen ten, kto ho prekopal (spoločné pole)
 export const canLevel = (t: { readonly s?: { readonly p: unknown } | null | undefined } | null | undefined): boolean => !!(t && t.s && !t.s.p);
 
-export function isShade(tiles: readonly (GroundTile | null | undefined)[], x: number, y: number): boolean {
-  const t = tiles[y * W + x];
+// w = šírka plochy (Močiar je širší ako záhrada, #200)
+export function isShade(tiles: readonly (GroundTile | null | undefined)[], x: number, y: number, w = W): boolean {
+  const h = tiles.length / w, t = tiles[y * w + x];
   if (!t) return false;
   if (t.g === 'forest' || t.g === 'ring') return true;
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
     const nx = x + dx, ny = y + dy;
-    if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-    const n = tiles[ny * W + nx];
+    if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+    const n = tiles[ny * w + nx];
     if (n && (n.g === 'tree' || n.g === 'hut' || n.g === 'house')) return true;
   }
   return false;
