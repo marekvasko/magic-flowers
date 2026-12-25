@@ -28,11 +28,12 @@ export function cheatRun(s: GameSlices, ctx: GameCtx): void {
   for (const key of dock.seats) {
     const pos = sl(s, `pos:${key}`);
     if (!pos) continue;
-    const p = Dock.nearestLand(tiles, dock.boat.x, dock.boat.y);
+    // z Močiara (#200) je to prechod do záhrady, na breh pri móle
+    const away = dock.area !== 'garden', p = away ? D.DOCK.land : Dock.nearestLand(tiles, dock.boat.x, dock.boat.y);
     pos.x = p.x; pos.y = p.y; pos.area = 'garden';
-    ctx.emit({ to: key, t: 'aboard', x: p.x, y: p.y });
+    ctx.emit(away ? { to: key, t: 'travel', from: dock.area, area: 'garden' } : { to: key, t: 'aboard', x: p.x, y: p.y });
   }
-  dock.seats = [];
+  dock.seats = []; dock.area = 'garden';
   dock.boat = { x: D.DOCK.moor.x, y: D.DOCK.moor.y, a: -Math.PI / 2 };
 }
 

@@ -154,7 +154,7 @@ test('cheat: objekt na políčku – záhon pod ním zmizne, zmena sa dá vráti
 
 test('cheat: zmenená zem v Lese divov sa uloží zvlášť – po uložení a načítaní ostane a dá sa vrátiť na zem z generátora', () => {
   const les = Areas.loadLes(null, 77), i = les.findIndex(t => t.g === 'moss'), base = Areas.saveLes({ les });
-  const room = { tiles: [] as Tile[], hory: [] as Tile[], pomedzie: [] as Tile[], les, ground: { les: { [String(i)]: { g: 'log' as const, was: 'moss' as const } } } };
+  const room = { tiles: [] as Tile[], hory: [] as Tile[], pomedzie: [] as Tile[], mociar: [] as Tile[], les, ground: { les: { [String(i)]: { g: 'log' as const, was: 'moss' as const } } } };
   Areas.applyGround(room, room.ground);
   assert.strictEqual(must(les[i]).g, 'log');
   assert.strictEqual(Areas.saveLes(room), base, 'rozloženie sa uloží bez zmeny');
@@ -271,7 +271,7 @@ test('cheat na serveri: kľúč, mince hráčovi podľa odtlačku, skok v čase,
     const saved = readJson<SaveFile>(path.join(dir, 'room-test.json'));
     assert.strictEqual(saved.saves['ana']?.coins, coins + 100);
     assert.ok(saved.tick >= until);
-    assert.strictEqual(saved.v, 15);
+    assert.strictEqual(saved.v, 16);
     assert.deepStrictEqual(saved.ground, { garden: { [String(grass)]: { g: 'boulder', was: 'grass' } } });
     assert.deepStrictEqual(saved.objects.list.map(o => [o.v, o.x, o.y]), [['icehouse', to.x, to.y], ['dielna', D.DIELNA.lot.x0, D.DIELNA.lot.y0]], 'migrácia v11 → v15 dala pozemky na pôvodné miesta, cheat presunul ľadovňu');
     assert.strictEqual(saved.tiles[grass2]?.s?.p?.sp, 'mak');

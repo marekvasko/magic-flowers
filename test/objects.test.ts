@@ -210,7 +210,7 @@ test('server: uloženie v14 (fixtúra zo servera) sa prevedie na v15 – pozemky
   } finally { await stopServer(proc); }
   try {
     const saved = readJson<SaveFile>(path.join(dir, 'room-stary.json'));
-    assert.strictEqual(saved.v, 15);
+    assert.strictEqual(saved.v, 16);
     assert.strictEqual(saved.migratedFrom, 14);
     assert.deepStrictEqual(saved.objects, Obj.defaultLots());
     assert.deepStrictEqual(saved.tiles.map(t => t.s), SAVE_V14.tiles.map(t => t.s), 'pôda a rastliny ostali');

@@ -193,7 +193,7 @@ export function mount(el: HTMLElement, ctx0: TabCtx): TabInstance {
   // Mólo a loďka (#160): stav zo sveta, stavba, poloha loďky, posádka a zima (prevrátená loďka)
   function dockBox(saves: [string, PlayerSave][], online: Map<string, string>, w: RoomSnapshot['state']): HTMLElement {
     const raw = w['dock'], b = isRecord(raw) && isRecord(raw['boat']) ? raw['boat'] : null;
-    const d: Dock | null = isRecord(raw) && b ? { built: !!raw['built'], boat: { x: Number(b['x']) || 0, y: Number(b['y']) || 0, a: Number(b['a']) || 0 }, seats: Array.isArray(raw['seats']) ? raw['seats'].filter((k): k is string => typeof k === 'string') : [], flip: !!raw['flip'] } : null;
+    const d: Dock | null = isRecord(raw) && b ? { built: !!raw['built'], area: raw['area'] === 'mociar' ? 'mociar' : 'garden', boat: { x: Number(b['x']) || 0, y: Number(b['y']) || 0, a: Number(b['a']) || 0 }, seats: Array.isArray(raw['seats']) ? raw['seats'].filter((k): k is string => typeof k === 'string') : [], flip: !!raw['flip'] } : null;
     const head = h('h4', null, `${D.DOCK.icon} Dock and boat`);
     if (!d || !d.built) return h('section', null, head, h('div', { class: 'row' }, h('span', { class: 'muted' }, 'The dock is not built.'),
       h('button', { onclick: () => { void act({ op: 'dock', built: true }, 'Dock built (with the boat at the dock).'); } }, 'Build the dock')));
@@ -202,7 +202,7 @@ export function mount(el: HTMLElement, ctx0: TabCtx): TabInstance {
     bx.step = by.step = '0.5';
     const who = h('select', null, saves.map(([id]) => h('option', { value: id }, name(id))));
     return h('section', null, head,
-      h('div', null, `Boat at ${d.boat.x.toFixed(2)}, ${d.boat.y.toFixed(2)}${d.flip ? ' – flipped on the dock (winter)' : ''} · seats: ${d.seats.length ? d.seats.map((k, i) => (i ? 'passenger ' : 'rower ') + name(k)).join(', ') : 'empty'}`),
+      h('div', null, `Boat ${d.area === 'mociar' ? 'in Močiar ' : ''}at ${d.boat.x.toFixed(2)}, ${d.boat.y.toFixed(2)}${d.flip ? ' – flipped on the dock (winter)' : ''} · seats: ${d.seats.length ? d.seats.map((k, i) => (i ? 'passenger ' : 'rower ') + name(k)).join(', ') : 'empty'}`),
       h('div', { class: 'row' }, h('span', { class: 'lbl' }, 'Teleport the boat'), 'x', bx, 'y', by,
         h('button', { onclick: () => { void act({ op: 'boat', x: Number(bx.value), y: Number(by.value) }, 'Boat moved (with its crew).'); } }, 'Move'),
         h('button', { onclick: () => { void act({ op: 'boat', x: D.DOCK.moor.x, y: D.DOCK.moor.y }, 'Boat back at the dock.'); } }, 'To the dock')),

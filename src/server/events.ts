@@ -11,8 +11,8 @@ import { entries, lookup, must } from '../shared/util.ts';
 import * as E from './engine.ts';
 import * as Econ from './economy.ts';
 import type { EconInputs } from './economy.ts';
-import { sl } from './game.ts';
-import type { GamePeriodic, GameProposer, Msg, To } from './game.ts';
+import { maybe, sl } from './game.ts';
+import type { GamePeriodic, GameProposer, GameWorld, Msg, To } from './game.ts';
 import * as I from './items.ts';
 import * as Mkt from './market.ts';
 import * as Ice from './ice.ts';
@@ -97,15 +97,20 @@ export interface EventInputs {
   loomDone: { key: PlayerKey };
   vilyEnd: { key: PlayerKey };
 }
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- čiastočné svety v testoch Močiar nemajú
+const mociarOf = (w: Pick<GameWorld, 'mociar'>): readonly Tile[] => w.mociar || [];
 const OWN: { [T in keyof EventInputs]: GameProposer<EventInputs[T]> } = {
   // Ráno o 6:00: rastliny rastú, počasie, ľad, trh, kompostéry a nástenka.
   dawn: {
-    keys: (d, w) => E.mergeKeys({ writes: ['tile:garden:*', 'tile:hory:*', 'save:*', 'scav', 'weather', 'glacierFed', 'objects'], reads: ['eternal'] }, Econ.DAWN.keys(d, w)),
+    // Močiar (#200) je veľký a väčšinou prázdny – jeho políčka sa deklarujú, len keď v ňom niečo rastie
+    keys: (d, w) => E.mergeKeys({ writes: ['tile:garden:*', 'tile:hory:*', ...(mociarOf(w).some(t => t.s) ? ['tile:mociar:*'] : []), 'save:*', 'scav', 'weather', 'glacierFed', 'objects'], reads: ['eternal'] }, Econ.DAWN.keys(d, w)),
     run(s, d, ctx) {
       const tick = ctx.tick, day = D.dayOfTick(tick), se = D.seasonOf(day), tiles = sl(s, 'tile:garden:*');
       for (let i = 0; i < tiles.length; i++) { growPlant(tiles, i, tick, se, s.eternal); revealWild(tiles, sl(s, 'save:*'), i); }
       const hory = sl(s, 'tile:hory:*'); // vodné kvety v plese (#38)
       for (let i = 0; i < hory.length; i++) growPlant(hory, i, tick, se, s.eternal);
+      const mociar = maybe(s, 'tile:mociar:*'); // vodné kvety v mŕtvom ramene (#200); čiastočné svety v testoch Močiar nemajú
+      if (mociar) for (let i = 0; i < mociar.length; i++) if (must(mociar[i]).s) growPlant(mociar, i, tick, se, s.eternal);
       // záhony (#179): každý kvet rastie ako na políčku, poliaty a pohnojený je celý záhon naraz
       const zs = Obj.zahony(s.objects);
       for (const z of zs) for (const sp of z.spots) if (sp.p) { growOne(sp.p, { w: z.w, r: z.r, k: 'normal' }, D.isShade(tiles, z.x, z.y), tick, se, s.eternal); revealOne(sp.p, z.o, sl(s, 'save:*')); }

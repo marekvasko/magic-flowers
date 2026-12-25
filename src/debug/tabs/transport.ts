@@ -75,7 +75,7 @@ export function mount(el: HTMLElement, ctx0: TabCtx): TabInstance {
       h('section', null, h('h4', null, '🛶 Dock and boat (#160)'),
         b.built
           ? h('table', null,
-            h('tr', null, h('th', null, 'Boat'), h('td', null, b.flip ? `flipped on the dock (winter) – dock tiles ${b.tiles.map(t => t.x + ',' + t.y).join(' / ')}` : `${xy(b.boat.x, b.boat.y)}, heading ${(b.boat.a * 180 / Math.PI).toFixed(0)}° (moors at ${xy(b.moor.x, b.moor.y)})`)),
+            h('tr', null, h('th', null, 'Boat'), h('td', null, b.flip ? `flipped on the dock (winter) – dock tiles ${b.tiles.map(t => t.x + ',' + t.y).join(' / ')}` : `${b.area === 'mociar' ? 'in Močiar, ' : ''}${xy(b.boat.x, b.boat.y)}, heading ${(b.boat.a * 180 / Math.PI).toFixed(0)}° (moors at ${xy(b.moor.x, b.moor.y)})`)),
             h('tr', null, h('th', null, 'Seats'), h('td', null, b.seats.length ? b.seats.map((k, i) => (i ? 'passenger ' : 'rower ') + who(k)).join(' · ') : 'empty')),
             h('tr', null, h('th', null, 'Deep water'), h('td', null, `${d.deep} tiles out of reach from the shore (boat only; deep-water flowers #38 grow there)`)))
           : h('div', { class: 'muted' }, 'The dock is not built (Market → Upgrade, 800 coins, reputation 2).')),

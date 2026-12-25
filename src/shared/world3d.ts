@@ -98,6 +98,7 @@ function topMaterial(g: Ground): MatId {
   if (g === 'water' || g === 'dock') return M.WATER; // pod mólom je voda (#160)
   if (g === 'path' || g === 'gate' || g === 'lot' || g === 'majster') return M.PATH; // majster: udupané miesto majstra hodvábu pri trhu
   if (g === 'sand') return M.SAND;
+  if (g === 'reed') return M.SOIL_WET; // trstina (Močiar, #200) rastie z bahna
   if (g === 'rock' || g === 'boulder') return M.STONE;
   if (g === 'snow') return M.SNOWFIELD;
   if (g === 'scree') return M.SCREE;
@@ -727,6 +728,27 @@ function bushModel(season: number, rot: number, berries: boolean): FineModel {
   bushCache.set(key, f);
   return f;
 }
+// Trstina (Močiar, #200): hustý trs stebiel rôznej výšky s hnedými palicami pálky; na jeseň žltne, v zime suchá so snehom.
+// 4 tvary (v) – podľa políčka, nech trsy nevyzerajú rovnako.
+const REED_LEAVES = [[M.LEAF_SPRING, M.LEAF_LIME], [M.LEAF_SUMMER, M.HERB_GREEN], [M.STRAW, M.LEAF_AUT_YEL], [M.STRAW, M.STRAW_DARK]] as const;
+const reedCache = new Map<string, FineModel>();
+function reedModel(season: number, v: number): FineModel {
+  const key = season + '|' + v;
+  const known = reedCache.get(key);
+  if (known) return known;
+  const C = fineCanvas(1, 1, 16), mats = must(REED_LEAVES[season] ?? REED_LEAVES[0]);
+  for (let z = 0; z < FINE; z++) for (let x = 0; x < FINE; x++) {
+    const r = hash(x, z, 31 + v * 7);
+    if (r > 0.42) continue; // steblá len na časti minikociek, medzi nimi je vidno bahno
+    const edge = Math.min(x, z, FINE - 1 - x, FINE - 1 - z), top = 5 + Math.floor(hash(x, z, 37 + v) * 8) - (edge === 0 ? 2 : 0);
+    for (let y = 0; y < top; y++) C.put(x, y, z, hash(x, y, z + 41) < 0.7 ? mats[0] : mats[1]);
+    if (r < 0.07 && season !== 0) { C.put(x, top, z, M.BARK); C.put(x, top + 1, z, M.BARK); } // palica pálky
+    else if (season === 3 && r < 0.2) C.put(x, top, z, M.SNOW);
+  }
+  const f = C.done();
+  reedCache.set(key, f);
+  return f;
+}
 // ---- Les divov: obrovský strom (kmeň na 2 × 2 políčkach) a spadnutý kmeň ----
 // Hrubý, mierne krivý kmeň s machom (hlavne na severnej strane a pri zemi) a lišajníkom, oporné korene do strán,
 // hore pár hrubých konárov a nad nimi len malá tmavá koruna – v tme ju pohltí tma (render3d ju vôbec nekreslí),
@@ -884,6 +906,7 @@ export const FINE_MODELS: FineModelEntry[] = [
   { id: 'cauldron', name: 'Čarovný kotlík', group: 'Objects', fn: 'cauldronModel', tiles: [1, 1], build: turned(cauldronModel) },
   ...TREE_KINDS.map((k): FineModelEntry => ({ id: 'tree-' + k, name: TREE_NAMES[k] || k, group: 'Trees', fn: `treeModel('${k}')`, tiles: [1, 1], kind: k, build: (se, rot) => treeModel(k, se, rot || 0) })),
   { id: 'bush', name: 'Ker', group: 'Bushes', fn: 'bushModel(berries = false)', tiles: [1, 1], build: (se, rot) => bushModel(se, rot || 0, false) },
+  ...[0, 1, 2, 3].map((v): FineModelEntry => ({ id: 'reed-' + v, name: `Trstina, tvar ${v + 1}`, group: 'Bushes', fn: `reedModel(shape = ${v})`, tiles: [1, 1], build: turned(se => reedModel(se, v)) })),
   { id: 'bush-berries', name: 'Ker s bobuľami', group: 'Bushes', fn: 'bushModel(berries = true)', tiles: [1, 1], build: (se, rot) => bushModel(se, rot || 0, true) },
   ...keys(ROCK_BUILD).map((k): FineModelEntry => ({ id: 'rock-' + k, name: ROCK_NAMES[k] || k, group: 'Rocks', fn: `rockModel('${k}')`, tiles: [1, 1], kind: k, build: (se, rot) => rockModel(k, se, rot || 0) })),
   // Les divov: obrovské stromy (3 tvary, kmeň na 2 × 2 políčkach) a spadnuté kmene
@@ -899,6 +922,7 @@ export function treeKind(tx: number, ty: number, area: string | undefined): Tree
     const h = hash(tx, ty, 3);
     return h < 0.45 ? 'smrek' : h < 0.55 ? 'borovica' : h < 0.78 ? 'buk' : 'dub';
   }
+  if (area === 'mociar') { const h = hash(tx, ty, 3); return h < 0.6 ? 'breza' : h < 0.85 ? 'dub' : 'buk'; } // Močiar (#200): hlavne brezy
   if (area === 'pomedzie') {
     const conifer = 0.2 + 0.55 * Math.max(0, Math.min(1, (D.MEADOW_Y - ty) / D.MEADOW_Y));
     if (hash(tx, ty, 3) < conifer) return hash(tx, ty, 11) < 0.75 ? 'smrek' : 'borovica';
@@ -954,6 +978,17 @@ function fineModels(tiles: readonly GroundTile[], season: number, w: number, are
     if (tiles[p.y * w + p.x]?.g !== 'water') continue;
     const m = pondModel('edge', season);
     out.push({ sx: m.sx, sy: m.sy, sz: m.sz, data: m.data, type: 'edge', ox: p.x - FM / FINE, oy: groundHeight('water') / R, oz: p.y - FM / FINE, tile: { x: p.x, y: p.y }, invis: 0.9 });
+  }
+  // Močiar (#200): bójky na východnom okraji (cesta späť do záhrady) – ten istý model, lano na jeho vonkajšej strane
+  if (area === 'mociar') for (const p of D.MOCIAR_EDGE) {
+    if (tiles[p.y * w + p.x]?.g !== 'water') continue;
+    const m = pondModel('edge', season);
+    out.push({ sx: m.sx, sy: m.sy, sz: m.sz, data: m.data, type: 'edge', ox: p.x + 1 - 1 / FINE - FM / FINE, oy: groundHeight('water') / R, oz: p.y - FM / FINE, tile: { x: p.x, y: p.y }, invis: 0.9 });
+  }
+  for (let i = 0; i < tiles.length; i++) {
+    if (must(tiles[i]).g !== 'reed') continue;
+    const tx = i % w, ty = (i / w) | 0, m = reedModel(season, Math.floor(hash(tx, ty, 29) * 4));
+    out.push({ sx: m.sx, sy: m.sy, sz: m.sz, data: m.data, type: 'reed', ox: tx - FM / FINE, oy: groundHeight('reed') / R, oz: ty - FM / FINE, tile: { x: tx, y: ty }, invis: 0.2 });
   }
   for (let i = 0; i < tiles.length; i++) {
     const g = must(tiles[i]).g;

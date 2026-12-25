@@ -204,7 +204,7 @@ import type { ClientState, CtxAction, Dir, FxParticle, MsgOf, OtherPlayer, Pt, U
       case 'shove': S.me.x = m.x; S.me.y = m.y; stopWalk(); break; // stará pradlena odhodila hráča za okraj čistiny
       case 'dock': { // mólo a loďka (#160); nastúpenie a vystúpenie posunie postavičku správa pos (server)
         const was = mySeat();
-        S.dock = { built: m.built, boat: m.boat, seats: m.seats, flip: m.flip };
+        S.dock = { built: m.built, area: m.area, boat: m.boat, seats: m.seats, flip: m.flip };
         if (was !== mySeat()) { stopWalk(); S.stick.x = S.stick.y = 0; }
         if (S.modal) S.modal.refresh();
         break;
@@ -327,13 +327,16 @@ import type { ClientState, CtxAction, Dir, FxParticle, MsgOf, OtherPlayer, Pt, U
   // Moje miesto v loďke: 0 = veslujem, 1 = vezie ma kamarát, -1 = nie som v loďke (kľúč ako na serveri: meno malými písmenami)
   const myKeyOf = (name: string): string => name.replace(/[<>*]/g, '').trim().slice(0, 14).toLowerCase();
   const myKey = (): string => myKeyOf(S.name);
-  function mySeat(): number { const d = S.dock; return d && d.built && S.area === 'garden' ? d.seats.indexOf(myKey()) : -1; }
+  function mySeat(): number { const d = S.dock; return d && d.built && S.area === d.area ? d.seats.indexOf(myKey()) : -1; } // loďka je v záhrade alebo v Močiari (#200)
   // Kde je loďka: keď veslujem, idem s ňou ja (predpoveď), inak poloha zo servera
   function boatPos(): Pt | null { const d = S.dock; if (!d || !d.built) return null; return mySeat() === 0 ? { x: S.me.x, y: S.me.y } : d.boat; }
   // Ťuknutie na loďku (nastúpiť) alebo – v loďke – na breh či mólo vedľa nej (vystúpiť); rovnako ako server (dock.ts resolveAct)
   function boatAction(tx: number, ty: number, t: TileView, sel: string): CtxAction | null {
     const d = S.dock, b = boatPos();
-    if (!d || !d.built || !b || S.area !== 'garden') return null;
+    if (!d || !d.built || !b) return null;
+    // loďka je na inej ploche (#200): v záhrade to povie ťuknutie na mólo; v Močiari sa nenastupuje ani nevystupuje
+    if (S.area !== d.area) return S.area === 'garden' && t.g === 'dock' && !sel ? { i: '🛶', l: 'Loďka je v Močiari', info: true } : null;
+    if (S.area !== 'garden') return null;
     if (mySeat() >= 0) {
       if (!D.isLand(t) || t.g === 'gate' || (t.s && sel)) return null;
       return Math.hypot(tx + 0.5 - b.x, ty + 0.5 - b.y) <= D.DOCK.reach ? { i: '🛶', l: 'Vystúpiť' } : { i: '🛶', l: 'Ďaleko od loďky', info: true };
@@ -355,7 +358,7 @@ import type { ClientState, CtxAction, Dir, FxParticle, MsgOf, OtherPlayer, Pt, U
       }
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
         const nx = x + dx, ny = y + dy, n = ny * S.W + nx;
-        if (nx < 0 || ny < 0 || nx >= S.W || ny >= S.H || prev[n] !== -2 || !D.boatFits(S.tiles, nx + 0.5, ny + 0.5)) continue;
+        if (nx < 0 || ny < 0 || nx >= S.W || ny >= S.H || prev[n] !== -2 || !D.boatFits(S.tiles, nx + 0.5, ny + 0.5, S.W)) continue;
         prev[n] = i; q.push(n);
       }
     }
@@ -1555,6 +1558,7 @@ import type { ClientState, CtxAction, Dir, FxParticle, MsgOf, OtherPlayer, Pt, U
       <p>🧊 <b>Ľadovňa</b> pri domčeku (kúpi ju ktokoľvek na trhu v záložke Vylepšiť) drží ${D.ICEHOUSE.cap} blokov ľadu – nič iné sa do nej nedáva, kvety patria do skladu v domčeku. Kým je v nej ľad, kvety v sklade vädnú 4× pomalšie. Ľad sa topí – v lete rýchlo, v zime vôbec – tak ho dopĺňaj.</p>
       <p>🧶 <b>Izolácia ľadovne:</b> zo ${D.BLANKET_SILK} pavúčieho hodvábu sa dá utkať hodvábna prikrývka – u 🧵 majstra hodvábu hneď za ${D.MASTER.price} 🪙 (chodí len na jar a na jeseň: cez deň stojí pri trhu, na noc ide k babke do chalúpky; keď sú v Dielni krosná, už nepríde), alebo zadarmo na krosnách v 🪚 Dielni (stavba vedľa trhu, kúpi ju ktokoľvek na trhu v záložke Vylepšiť), kde sa tká 2–4 herné hodiny. Ťukni s prikrývkou na ľadovňu: po ${D.ICEHOUSE.blankets.slice(1).join(', ').replace(/, (\d+)$/, ' a $1')} prikrývkach sa ľad topí už len na ${D.ICEHOUSE.insul.slice(1).map(v => Math.round(v * 100) + ' %').join(', ')}.</p>
       <p>🛶 <b>Mólo a loďka:</b> jazierko pri domčeku je veľké a siaha až k okraju mapy. Mólo s loďkou kúpi ktokoľvek na trhu (záložka Vylepšiť) za ${D.DOCK.price} 🪙 (treba ⭐${D.DOCK.rep}). Ťukni na loďku na móle alebo z brehu hneď vedľa nej a nastúpiš; prvý vesluje (ovláda ju ako chôdzu), druhý sa vezie – viac ako dvaja sa nezmestia. Z loďky dočiahneš aj na hlbokú vodu ďaleko od brehu. Vystúpiš ťuknutím na mólo alebo breh vedľa loďky; loďka ostane, kde ste ju nechali. V zime leží prevrátená na móle.</p>
+      <p>🪷 <b>Močiar:</b> na západnom okraji jazierka sú červeno-biele bójky. Keď cez ne loďkou prepláváš, ocitneš sa v Močiari – v mŕtvom ramene plnom trstiny a ostrovčekov. Vystúpiť sa tam nedá, všetko robíš z loďky: sadíš a zbieraš vodné kvety, ktoré inde nerastú (kotvica, leknovec). Späť do záhrady sa vrátiš cez bójky na východnom okraji Močiara. Keď v Močiari hru opustíš, nabudúce začneš na brehu pri móle. V zime Močiar zamrzne a nedá sa tam dostať.</p>
       <p>🕸️ <b>Les divov a pavúky:</b> medzi kmeňmi visia pavučiny. Postav sa k nej a ťahaj hodváb (nie s lampášom v ruke – potrebuješ voľnú ruku). Každé potiahnutie dá 1 hodváb, ale pavučina sa zachveje a jej majiteľ to môže zacítiť; tretie potiahnutie ju roztrhne. Do pavučiny nevbehni – prilepíš sa. 🕷️ <b>Vlčiak</b> žije v nore pri chodníku a naháňa ťa len po svojom území. Keď ťa chytí, berie ti hodváb – zdvihni lampáš a pustí ťa aj s hodvábom. V tme sa mu lesknú oči. 🕷️ <b>Stará pradlena</b> stráži najvzdialenejšiu čistinu – lampáš ju len pomaly odtláča, tak sa k nej vyber s kamarátom.</p>
       <p>⚙️ V menu sa dá nastaviť, či svet <b>beží ďalej aj bez hráčov</b>, a ako dlho trvá herný deň.</p>
       <p>🎁 Darovať môžeš čokoľvek – vyber vec a ťukni na kamaráta. 💃 Tancovať a mávať môžeš tlačidlami.</p>
@@ -1685,7 +1689,7 @@ import type { ClientState, CtxAction, Dir, FxParticle, MsgOf, OtherPlayer, Pt, U
       const walkFree = (x: number, y: number): boolean => corners(x, y).every(([cx, cy]) => !solid(cx, cy, from, lift, me.crawl, overlap))
         && (!me.crawl || D.level(tileAt(Math.floor(x), Math.floor(y))) === D.level(mid))
         && !Veh.blocks(x, y); // fúrik, ktorý tlačím, musí tiež prejsť (#158)
-      const free = seat === 0 ? (x: number, y: number): boolean => D.boatFits(S.tiles, x, y) : walkFree; // loďka len po vode (#160)
+      const free = seat === 0 ? (x: number, y: number): boolean => D.boatFits(S.tiles, x, y, S.W) : walkFree; // loďka len po vode (#160)
       if (seat === 0) { vx *= D.DOCK.speed; vy *= D.DOCK.speed; }
       const nx = me.x + vx * sp;
       if (free(nx, me.y)) me.x = nx;

@@ -2,7 +2,7 @@
 // Typ opisuje existujúci formát, nemení ho (#122, fáza 2). Staršie verzie prevedie migrate() na tento tvar.
 // Kľúč hráča (PlayerKey) je meno malými písmenami; v uloženiach sa ním odkazuje na hráča (saves, vlastník pôdy, zákazky…).
 // test/save-v14.fixture.ts drží uloženie zo skutočného servera a prekladač ho kontroluje voči SaveFile (npm run typecheck).
-import type { AreaId, Batch, CoverId, FestivalId, GiverId, Ground, ItemId, Look, SpeciesId, TillKind, ZahonFrame, ZahonShape } from './data.ts';
+import type { AreaId, Batch, BoatArea, CoverId, FestivalId, GiverId, Ground, ItemId, Look, SpeciesId, TillKind, ZahonFrame, ZahonShape } from './data.ts';
 
 export type PlayerKey = string;
 export type Weather = 'sun' | 'rain' | 'snow';
@@ -46,6 +46,8 @@ export interface GroundOverride { g: Ground; was: Ground }
 export type GroundOverrides = Partial<Record<AreaId, Partial<Record<string, GroundOverride>>>>;
 // Políčko hôr v uložení: 0 = nič, inak zásoba ľadu (vrstvy), otvor vo vode a vodný kvet v plese (#38, staršie uloženia ho nemajú)
 export type SavedHoryTile = 0 | { ice?: number; cut?: 1; s?: Soil };
+// Močiar (#200): len políčka vody, na ktorých niečo rastie (index políčka → pôda s vodným kvetom); zem je z generátora
+export type SavedMociar = Partial<Record<string, Soil>>;
 
 // ---- Hráč ----
 export interface PlayerSave {
@@ -189,13 +191,17 @@ export interface Dielna {
   ready: Partial<Record<PlayerKey, number>>;    // hotové prikrývky čakajúce na tkáča
 }
 // Mólo a loďka (#160): built = mólo stojí (s ním aj loďka); boat = stred loďky a smer prove (uhol v rovine x/y);
-// seats = kto v nej sedí (kľúče hráčov, prvý vesluje); flip = loďka leží prevrátená na móle (zima)
+// seats = kto v nej sedí (kľúče hráčov, prvý vesluje); flip = loďka leží prevrátená na móle (zima);
+// area = na ktorej ploche loďka je (#200): v záhrade, alebo preplávala cez okraj jazierka do Močiara
 export interface Dock {
   built: boolean;
+  area: BoatArea;
   boat: { x: number; y: number; a: number };
   seats: PlayerKey[];
   flip: boolean;
 }
+// Mólo v uloženiach do v15 (fixtúry migrácie): loďka ešte nemala plochu – bola vždy v záhrade
+export type DockV15 = Omit<Dock, 'area'>;
 // Pavučina zaberá n políčok od (x, y), ax 0 = vodorovne, 1 = zvisle; o = majiteľ (index pavúka);
 // in = kto je práve v pavučine a z ktorej strany prišiel (±1)
 export interface Web {
@@ -269,7 +275,7 @@ export interface Objects {
 
 // ---- Celé uloženie ----
 export interface SaveFile {
-  v: 15;
+  v: 16;
   tick: number;
   wall: number;               // reálny čas (ms) k času tick
   mode: WorldMode;
@@ -305,6 +311,7 @@ export interface SaveFile {
   vehicles?: Vehicles;        // fúrik a sane (#158): staršie uloženia ho nemajú, pri načítaní sa doplní (bez zmeny verzie)
   tiles: SavedTile[];
   hory: SavedHoryTile[];
+  mociar: SavedMociar;        // vodné kvety v Močiari (#200), od v16
   les: string;                // rozloženie Lesa divov, jeden znak na políčko (D.LES_CODE); políčka zmenené cheatom s pôvodnou zemou
   ground?: GroundOverrides;   // verzia 12: zem zmenená cheatom (#153); uloženia do verzie 11 ju nemajú
 }

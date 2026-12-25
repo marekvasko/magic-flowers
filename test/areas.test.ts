@@ -37,7 +37,7 @@ function reach(tiles: readonly Ground[], w: number, h: number, start: number): U
 }
 
 test('plochy: každá má svoju veľkosť a mapa sedí s veľkosťou', () => {
-  assert.deepStrictEqual(D.AREAS, ['garden', 'hory', 'pomedzie', 'les']);
+  assert.deepStrictEqual(D.AREAS, ['garden', 'hory', 'pomedzie', 'les', 'mociar']);
   for (const area of D.AREAS) {
     const { w, h } = D.areaSize(area);
     assert.ok(w > 0 && h > 0);
@@ -286,7 +286,7 @@ test('server: svet z verzie 3 sa prevedie (záhrada aj poloha ostanú) a hráč 
     c.ws.close();
   } finally { await stopServer(proc); }
   const saved = readJson<SaveFile>(path.join(dir, 'room-stary.json'));
-  assert.strictEqual(saved.v, 15);
+  assert.strictEqual(saved.v, 16);
   assert.strictEqual(saved.migratedFrom, 3);
   assert.ok(Number.isInteger(saved.pomedzieSeed));
   assert.strictEqual(must(saved.tiles[plot]).s?.p?.sp, 'mak');

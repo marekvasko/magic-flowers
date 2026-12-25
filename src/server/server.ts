@@ -181,7 +181,7 @@ function handleRequest(req: IncomingMessage, res: ServerResponse): void {
 // ---------- Svety (miestnosti) ----------
 // Čas je diskrétny: svet má celé počítadlo `tick` (D.TICKS_PER_DAY krokov na deň), deň a minúta sa z neho
 // len odvodzujú. Všetko, čo sa má stať v budúcnosti, je udalosť v plánovači (room.events) a ukladá sa so svetom.
-const SAVE_VERSION = 15; // 3: hory, ľad a ľadovňa; 4: Les na pomedzí; 5: kľúče udalostí (unikátne a periodické); 6: spoločné povolenie na pole; 7: Les divov; 8: semienko sveta a počítadlo kôl namiesto rng; 9: 11 520 krokov za deň (×40); 10: pavúky a pavučiny; 11: Dielňa, majster hodvábu a izolácia ľadovne; 12: väčšie jazierko, mólo a loďka; 13: zem zmenená cheatom (#153); 14: kniha objednávok na trhu (#112); 15: umiestnené objekty – pozemky budov (#178)
+const SAVE_VERSION = 16; // 3: hory, ľad a ľadovňa; 4: Les na pomedzí; 5: kľúče udalostí (unikátne a periodické); 6: spoločné povolenie na pole; 7: Les divov; 8: semienko sveta a počítadlo kôl namiesto rng; 9: 11 520 krokov za deň (×40); 10: pavúky a pavučiny; 11: Dielňa, majster hodvábu a izolácia ľadovne; 12: väčšie jazierko, mólo a loďka; 13: zem zmenená cheatom (#153); 14: kniha objednávok na trhu (#112); 15: umiestnené objekty – pozemky budov (#178); 16: Močiar a plocha loďky (#200)
 const OLD_TPD = 288, OLD_MPT = 5, TICK_SCALE = D.TICKS_PER_DAY / OLD_TPD; // mriežka času do verzie 8
 const TPD = D.TICKS_PER_DAY;
 const DEFAULT_MODE: WorldMode = process.env['DEFAULT_MODE'] === 'paused' ? 'paused' : 'running';
@@ -200,7 +200,7 @@ function newWorldState(): LoadedState {
     v: SAVE_VERSION, tick: D.DAWN_TICK + 6, wall: Date.now(), mode: DEFAULT_MODE, daySeconds: DAY_SECONDS,
     seed: E.newSeed(), step: 0, seq: 0, events: [],
     weather: 'sun', saves: {}, storage: {}, storageFb: {}, market: null, contracts: null, fairyNight: -1, eternal: false, scav: {}, scavSalt: Areas.newSeed(),
-    icehouse: { built: false, ice: 0, bl: 0 }, dielna: Dielna.newDielna(), dock: Dock.newDock(), objects: Obj.defaultLots(), redeem: {}, hory: null, pomedzieSeed: Areas.newSeed(), up: { plots: 0 }, lesSeed: Areas.newSeed(), les: null,
+    icehouse: { built: false, ice: 0, bl: 0 }, dielna: Dielna.newDielna(), dock: Dock.newDock(), objects: Obj.defaultLots(), redeem: {}, hory: null, pomedzieSeed: Areas.newSeed(), up: { plots: 0 }, lesSeed: Areas.newSeed(), les: null, mociar: {},
     glacierFed: -1, // deň, v ktorom ľadovec naposledy dorástol zo zrážok (najviac raz za deň)
     plotsUsed: 0, maxRep: 0, // odvodené počítadlá (pozri economy.ts); pri načítaní sa prepočítajú
     ground: {} // zem zmenená cheatom z ladiacej stránky (#153)
@@ -266,6 +266,7 @@ function migrate(saved: JsonRecord): LoadedState {
   if (from < 14) { /* kniha objednávok (#112): trh dostane knihy a účty postáv pri načítaní (initEconomy → Mkt.initBooks) zo
     zásob veľkoobchodníka a Ferovho skladu; batohy a mince hráčov sa nemenia */ }
   if (from < 15) out.objects = Obj.defaultLots(); // umiestnené objekty (#178): pozemky ľadovne a Dielne na tých istých miestach
+  if (from < 16) { out.mociar = {}; if (isRecord(out.dock)) out.dock.area = 'garden'; } // Močiar (#200): nová plocha bez kvetov, loďka je v záhrade
   out.v = SAVE_VERSION; out.migratedFrom = Number(saved['migratedFrom']) || from;
   return out;
 }
@@ -303,7 +304,7 @@ function getRoom(id: string): Room {
     if (!isRecord(saved)) throw new Error('uloženie nie je objekt');
     st = migrate(saved);
   } catch { /* nový svet */ }
-  const { tiles: savedTiles, hory: savedHory, les: savedLes, ...state } = st;
+  const { tiles: savedTiles, hory: savedHory, les: savedLes, mociar: savedMociar, ...state } = st;
   const room: Room = Object.assign(state, {
     id, players: new Map<number, Player>(), dirty: true, mode: st.mode,
     // Základ mapy berieme z aktuálneho generátora, z uloženia len pôdu a rastliny.
@@ -313,7 +314,7 @@ function getRoom(id: string): Room {
       if (g === 'water' && sv && sv.cut) t.cut = 1; // otvor v zamrznutom jazierku
       return t;
     }),
-    hory: Ice.loadHory(savedHory), pomedzie: [], les: [],
+    hory: Ice.loadHory(savedHory), pomedzie: [], les: [], mociar: Areas.loadMociar(savedMociar),
     vehicles: Vehicles.loadVehicles(st.vehicles, st.tick), // fúrik a sane (#158): staršie uloženia ich nemajú – predvolené, bez zmeny verzie
     inbox: [], inSeq: 0, trace: null, spSent: {}, day: 0, min: 0, ground: isRecord(st.ground) ? st.ground : {}
   });
@@ -340,7 +341,7 @@ function getRoom(id: string): Room {
   I.syncAll(I.storageC(storageOf(room), room.icehouse), room.tick);
   for (const sv of Object.values(room.saves)) if (sv && sv.inv) I.syncAll(I.playerC(sv), room.tick);
   // odvodené počítadlá sa pri načítaní vždy prepočítajú (staré uloženia ich nemajú; chyba by sa sama opravila)
-  room.plotsUsed = Econ.plotsUsedOf(room.tiles, room.hory, room.objects);
+  room.plotsUsed = Econ.plotsUsedOf(room.tiles, room.hory, room.objects, room.mociar);
   room.maxRep = Econ.maxRepOf(room.saves);
   const live = E.liveCtx<Presence, Msg>(room, 'ekonomika'); // jediná akcia nad živým svetom: založenie trhu, nástenky a pavučín
   Econ.initEconomy(room, live);
@@ -371,7 +372,7 @@ function serialize(room: Room): string {
     fairyNight: room.fairyNight, eternal: room.eternal, migratedFrom: room.migratedFrom, scav: room.scav, scavSalt: room.scavSalt, icehouse: room.icehouse, dielna: room.dielna, dock: room.dock, objects: room.objects, redeem: room.redeem, pomedzieSeed: room.pomedzieSeed, up: room.up, lesSeed: room.lesSeed,
     glacierFed: room.glacierFed, plotsUsed: room.plotsUsed, maxRep: room.maxRep, ...Spiders.save(room),
     ...Vehicles.save(room),
-    tiles: room.tiles.map(t => t.cut ? { s: t.s, cut: 1 } : { s: t.s }), hory: Ice.saveHory(room.hory), les: Areas.saveLes(room), ground: room.ground
+    tiles: room.tiles.map(t => t.cut ? { s: t.s, cut: 1 } : { s: t.s }), hory: Ice.saveHory(room.hory), les: Areas.saveLes(room), mociar: Areas.saveMociar(room.mociar), ground: room.ground
   });
 }
 // Sklad ako výrez { inv, fb } pre items.ts (vo svete sú to dve vlastnosti: storage a storageFb)
@@ -451,7 +452,7 @@ function broadcast(room: Room, msg: ServerMessage): void { const s = JSON.string
 type ToastKind = Extract<ServerMessage, { t: 'toast' }>['kind'];
 function toast(pl: Player, text: string, kind?: ToastKind): void { send(pl.ws, { t: 'toast', text, kind: kind || 'info' }); }
 function toastAll(room: Room, text: string, kind?: ToastKind): void { broadcast(room, { t: 'toast', text, kind: kind || 'info' }); }
-// Hráči sú vždy na jednej ploche (záhrada / hory / Les na pomedzí / Les divov) – políčka a efekty dostanú len tí, ktorí sú na nej.
+// Hráči sú vždy na jednej ploche (záhrada / hory / Les na pomedzí / Les divov / Močiar) – políčka a efekty dostanú len tí, ktorí sú na nej.
 function broadcastArea(room: Room, area: string, msg: ServerMessage): void { const s = JSON.stringify(msg); for (const p of room.players.values()) if (p.area === area && p.ws.readyState === 1) p.ws.send(s); }
 // Políčka záhrady posielame cez Scav.tileView – druh divej rastliny ostane skrytý, kým nevyklíči (hory rastliny nemajú).
 function tileView(area: string, t: Tile): Extract<ServerMessage, { t: 'tile' }>['v'] { return area === 'garden' ? Scav.tileView(t) : t; }
@@ -715,7 +716,10 @@ function arrived(pl: Player, from: AreaId, to: AreaId): void {
   pl.emote = null; pl.scav = null;
   send(pl.ws, areaMsg(pl));
   for (const v of Spiders.areaViews(pl.room, to)) send(pl.ws, v);
-  toast(pl, to === 'hory'
+  toast(pl, to === 'mociar'
+    ? '🪷 Preplával(a) si do Močiara. Je tu mŕtve rameno plné trstiny – vodné kvety sadíš priamo z loďky. Vystúpiť sa tu nedá; do záhrady sa vrátiš cez bójky na východnom okraji.'
+    : from === 'mociar' ? '🏡 Vrátil(a) si sa z Močiara na jazierko v záhrade.'
+    : to === 'hory'
     ? '🏔️ Vystúpil(a) si do hôr. Na ľadovci pod skalami vysekáš krompáčom ľad. Chodníkom dole sa vrátiš do záhrady.'
     : to === 'les'
       ? (sv.inv.lamp

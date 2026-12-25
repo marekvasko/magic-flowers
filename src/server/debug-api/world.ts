@@ -17,7 +17,7 @@ import { keyId } from '../debug.ts';
 import type { DebugState, Tools } from '../debug.ts';
 import type { Tile } from '../world.ts';
 
-type TileSource = Pick<DebugState, 'tiles' | 'hory' | 'pomedzieSeed' | 'lesSeed' | 'les' | 'icehouse' | 'dielna' | 'objects' | 'ground'> & { dock?: unknown };
+type TileSource = Pick<DebugState, 'tiles' | 'hory' | 'pomedzieSeed' | 'lesSeed' | 'les' | 'mociar' | 'icehouse' | 'dielna' | 'objects' | 'ground'> & { dock?: unknown };
 // Políčka plochy zo (skopírovaného) stavu sveta – rovnako ako getRoom + tilesView v server.ts
 function areaTiles(state: TileSource, area: AreaId): TileView[] {
   // zem zmenená cheatom (#153) – na kópiu plochy, ako pri getRoom
@@ -25,6 +25,7 @@ function areaTiles(state: TileSource, area: AreaId): TileView[] {
   if (area === 'hory') return ground(Ice.loadHory(state.hory));
   if (area === 'pomedzie') return ground(Areas.loadPomedzie(Number(state.pomedzieSeed))); // stav zo servera semienko má
   if (area === 'les') return ground(Areas.loadLes(state.les, Number(state.lesSeed))); // uložené rozloženie, inak zo semienka
+  if (area === 'mociar') return ground(Areas.loadMociar(state.mociar)); // Močiar (#200): zem z generátora, vodné kvety z uloženia
   const base = D.buildMap(), saved = state.tiles;
   const room = {
     icehouse: state.icehouse,

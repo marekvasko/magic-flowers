@@ -253,9 +253,10 @@ function takenSaves(s: GameSlices, c: Contract): Partial<Record<PlayerKey, Playe
 //   world.plotsUsed – počet obrobených políčok záhrady; udržiava kopanie a zarovnanie (server.ts)
 export function maxRepOf(saves: Partial<Record<PlayerKey, PlayerSave>>): number { let m = 0; for (const [, sv] of entries(saves)) m = Math.max(m, sv.rep || 0); return m; }
 // (hory = políčka hôr: vodné kvety v plese zaberajú miesto v tom istom povolení, #38; každý záhon zaberá 1 miesto, #179)
-export function plotsUsedOf(tiles: readonly Tile[], hory?: readonly Tile[], objects?: Objects | null): number {
+// mociar = políčka Močiara (#200): vodné kvety v mŕtvom ramene sa rátajú rovnako
+export function plotsUsedOf(tiles: readonly Tile[], hory?: readonly Tile[], objects?: Objects | null, mociar?: readonly Tile[]): number {
   let n = Obj.zahony(objects).length;
-  for (const t of tiles.concat(hory || [])) if (t.s) n++;
+  for (const t of tiles.concat(hory || [], mociar || [])) if (t.s) n++;
   return n;
 }
 

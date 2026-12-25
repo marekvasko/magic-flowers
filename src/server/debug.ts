@@ -120,6 +120,7 @@ export interface DebugState {
   tiles?: SavedTile[] | null;
   hory?: unknown;
   les?: unknown;
+  mociar?: unknown;             // vodné kvety v Močiari (#200)
   pomedzieSeed?: number;
   lesSeed?: number;
   icehouse?: Icehouse | null;

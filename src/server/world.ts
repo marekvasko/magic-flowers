@@ -39,12 +39,13 @@ export interface Presence {
   pull?: { id: number; n: string; px: number; py: number } | null;
 }
 
-// Políčka všetkých plôch sveta (areas.js areaTiles): záhrada je world.tiles, ostatné plochy majú pole so svojím menom
+// Políčka všetkých plôch sveta (areas.ts areaTiles): záhrada je world.tiles, ostatné plochy majú pole so svojím menom
 export interface AreaTilesWorld {
   tiles: Tile[];
   hory: Tile[];
   pomedzie: Tile[];
   les: Tile[];
+  mociar: Tile[];
 }
 
 // Generátor náhody návrhu (engine.generator): rand() ∈ [0,1), int(n) ∈ 0..n-1, pick(zoznam)

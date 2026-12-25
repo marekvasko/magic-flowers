@@ -344,6 +344,7 @@ export const Art = (() => {
       case 'rock': case 'boulder': base = se === 3 ? '#d8dcde' : '#a9a39a'; break;
       case 'water': case 'dock': base = se === 3 ? '#a9d4ec' : '#4aa3df'; break; // pod mólom je voda (#160)
       case 'forest': case 'ring': case 'shroom': case 'tree': case 'fern': case 'bush': base = bySeason(FOREST, se); break;
+      case 'reed': base = se === 3 ? '#cfd0c4' : '#5d4a2c'; break; // trstina rastie z bahna (Močiar, #200)
       case 'meadow': base = bySeason(MEADOW, se); break;
       case 'moss': case 'fungi': case 'giant': case 'trunk': case 'log': base = bySeason(MOSS, se); break;
       case 'roots': base = se === 3 ? '#d6d2c4' : '#b99a68'; break; // korene cez chodník
