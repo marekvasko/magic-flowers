@@ -373,6 +373,9 @@ export function masterRoadText(m: Pick<MasterPos, 'to'>): string {
     : 'Majster hodvábu sa ráno vracia na trh – o chvíľu tu bude. 🧵';
 }
 // Krhla v zime na zamrznutej vode bez otvoru (#87): jazierko v záhrade, pleso v horách. Studňa nezamŕza.
+// Močiar (#200): hlásenia po ťuknutí na trstinu či ostrovček z loďky – rovnaké na serveri aj v klientovi
+export const MOCIAR_NO_LANDING = 'V Močiari sa vystúpiť nedá – je tu len voda, trstina a bahno. Do záhrady sa vrátiš cez bójky na východnom okraji. 🛶';
+export const MOCIAR_NO_SOIL = 'V Močiari niet suchej zeme – do vody tu sadíš vodné kvety, ostatné pestuj v záhrade. 🪷';
 export function frozenWaterText(area: AreaId): string {
   return area === 'hory' ? 'Pleso je zamrznuté. Vysekaj krompáčom dieru do ľadu, alebo načri vodu zo studne v záhrade. 🧊'
     : 'Jazierko je zamrznuté. Vysekaj krompáčom dieru do ľadu, alebo načri vodu zo studne. 🧊';

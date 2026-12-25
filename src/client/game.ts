@@ -336,7 +336,8 @@ import type { ClientState, CtxAction, Dir, FxParticle, MsgOf, OtherPlayer, Pt, U
     if (!d || !d.built || !b) return null;
     // loďka je na inej ploche (#200): v záhrade to povie ťuknutie na mólo; v Močiari sa nenastupuje ani nevystupuje
     if (S.area !== d.area) return S.area === 'garden' && t.g === 'dock' && !sel ? { i: '🛶', l: 'Loďka je v Močiari', info: true } : null;
-    if (S.area !== 'garden') return null;
+    // v Močiari sa nevystupuje: ťuknutie na trstinu či ostrovček to povie (pri motyke a semienku, že tu niet zeme)
+    if (S.area === 'mociar') return mySeat() >= 0 && t.g !== 'water' ? { i: '🛶', l: 'Močiar bez brehu', info: true } : null;
     if (mySeat() >= 0) {
       if (!D.isLand(t) || t.g === 'gate' || (t.s && sel)) return null;
       return Math.hypot(tx + 0.5 - b.x, ty + 0.5 - b.y) <= D.DOCK.reach ? { i: '🛶', l: 'Vystúpiť' } : { i: '🛶', l: 'Ďaleko od loďky', info: true };
@@ -581,6 +582,7 @@ import type { ClientState, CtxAction, Dir, FxParticle, MsgOf, OtherPlayer, Pt, U
       else if (a.l === 'Pavučina') toast('S lampášom v ruke hodváb neutrhneš – potrebuješ voľnú ruku. Vyber si v lište niečo iné alebo prázdnu ruku. 🕸️');
       else if (a.l === 'Majster na ceste' && a.ma) toast(D.masterRoadText(a.ma));
       else if (a.l === 'Ďaleko od loďky') toast('Priveslujte bližšie k brehu – vystúpiť sa dá len hneď vedľa loďky. 🛶');
+      else if (a.l === 'Močiar bez brehu') toast(S.sel === 'hoe' || S.sel === 'compost' || S.sel.startsWith('seed_') || D.isWild(S.sel) ? D.MOCIAR_NO_SOIL : D.MOCIAR_NO_LANDING);
       else if (a.l === 'Loďka v zime') toast('V zime leží loďka prevrátená na móle. Na vodu pôjde až na jar. ❄️');
       else if (a.l === 'Miesto majstra') toast(masterNow() ? 'Majster hodvábu je na noc u babky v chalúpke. Ráno o 6:00 sa vráti na trh. 🧵' : 'Tu predáva majster hodvábu – do dedinky chodí len na jar a na jeseň. 🧵');
       else if (a.l === 'Pozemok') toast(onDielnaLot(tx, ty)

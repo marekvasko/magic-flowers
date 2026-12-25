@@ -277,7 +277,7 @@ export function resolveAct(world: GameWorld, presence: readonly Presence[] | nul
       return { toast: area === 'hory'
         ? 'V horách je pôda kamenistá a studená. Pestuj radšej v záhrade. 🏔️'
         : area === 'les' ? 'V Lese divov je príliš tma – nič by tu nevyrástlo. Pestuj v záhrade. 🌲'
-          : area === 'mociar' ? 'V Močiari niet suchej zeme – do vody tu sadíš vodné kvety, ostatné pestuj v záhrade. 🪷'
+          : area === 'mociar' ? D.MOCIAR_NO_SOIL
             : 'Les na pomedzí je divý – tu sa nepestuje. Pestuj v záhrade. 🌳' };
     }
     if (item.startsWith('po_')) {

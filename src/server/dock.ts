@@ -189,7 +189,7 @@ function putAshore(s: GameSlices, dock: Dock, key: PlayerKey, to: Point, ctx: Ga
   else ctx.emit({ to: key, t: 'aboard', x: to.x, y: to.y });
 }
 const AWAY = 'Loďka je práve v Močiari. Počkaj, kým sa s ňou niekto vráti. 🛶';
-const NO_LANDING = 'V Močiari sa vystúpiť nedá – je tu len voda, trstina a bahno. Do záhrady sa vrátiš cez bójky na východnom okraji. 🛶';
+const NO_LANDING = D.MOCIAR_NO_LANDING;
 // Kto vystúpi z loďky (seat), aby si ďalší sadol veslovať, a správa pre toho, kto ostal
 function leaveSeat(dock: Dock, key: PlayerKey, ctx: GameCtx): void {
   const i = dock.seats.indexOf(key);
