@@ -17,7 +17,6 @@ export interface CharOpts { crawl?: boolean; dance?: boolean; dig?: number; babk
 export interface BoatOpts { flip?: boolean; snow?: boolean; crew?: readonly (Partial<Look> | null)[]; t?: number; rowing?: boolean; noShadow?: boolean }
 // Tvar loďky (rozmery, premietanie, 8 smerov) je v src/shared/boat2d.ts – zdieľa ho kreslenie, 3D pohľad aj testy
 // Prechod na okraji plochy: strana, kam vedie, a ikona cieľovej plochy
-export interface GateInfo { side: 'n' | 's' | 'w' | 'e'; icon: string }
 export const Art = (() => {
   const TAU = Math.PI * 2;
 
@@ -333,9 +332,9 @@ export const Art = (() => {
   const GLADE: Seasonal = ['#7cb557', '#6ea64b', '#a39d4a', '#e3eaee']; // čistina v Lese divov
   const bySeason = (list: Seasonal, se: number): string => list[se & 3] ?? list[0];
 
-  // gate = { side: 'n'|'s'|'w'|'e', icon } – na ktorú stranu prechod vedie a ikona cieľovej plochy (inak podľa riadku)
+  // prechod ('gate') sa kreslí ako obyčajný chodník – bez šípok a smerovníka (#202)
   // area = plocha (lekná sú len na plese v horách – D.LILY_AREAS; v záhrade nie sú, #160)
-  function ground(c: C2, g: Ground, x: number, y: number, s: number, se: number, t: number, tx: number, ty: number, gate: GateInfo | null, area = 'garden', lot: { x0: number; y0: number } | null = null): void {
+  function ground(c: C2, g: Ground, x: number, y: number, s: number, se: number, t: number, tx: number, ty: number, area = 'garden', lot: { x0: number; y0: number } | null = null): void {
     const h = hash(tx, ty);
     let base: string;
     switch (g) {
@@ -382,24 +381,6 @@ export const Art = (() => {
       }
       return;
     }
-    if (g === 'gate') { // chodník na okraji mapy so šípkami (smerom von) a smerovníkom s ikonou cieľa
-      const side = gate ? gate.side : ty === 0 ? 'n' : 's', icon = gate ? gate.icon : ty === 0 ? '⛰️' : '🏡';
-      const vert = side === 'n' || side === 's', sg = side === 'n' || side === 'w' ? -1 : 1;
-      c.strokeStyle = 'rgba(110,80,40,0.55)'; c.lineWidth = Math.max(1, s * 0.06);
-      for (let i = 0; i < 2; i++) {
-        const k = s * (0.35 + i * 0.3), d = sg * s * 0.1;
-        c.beginPath();
-        if (vert) { c.moveTo(x + s * 0.3, y + k - d); c.lineTo(x + s * 0.5, y + k + d); c.lineTo(x + s * 0.7, y + k - d); }
-        else { c.moveTo(x + k - d, y + s * 0.3); c.lineTo(x + k + d, y + s * 0.5); c.lineTo(x + k - d, y + s * 0.7); }
-        c.stroke();
-      }
-      if ((vert ? tx : ty) % 2 === 0) {
-        c.fillStyle = '#6d4c2f'; c.fillRect(x + s * 0.08, y + s * 0.15, s * 0.06, s * 0.7);
-        c.fillStyle = '#c9a77a'; c.fillRect(x - s * 0.02, y + s * 0.12, s * 0.3, s * 0.2);
-        c.font = (s * 0.17 | 0) + 'px serif'; c.textAlign = 'center'; c.fillStyle = '#000'; c.fillText(icon, x + s * 0.13, y + s * 0.28);
-      }
-      return;
-    }
     if (g === 'lot') { // stavebný pozemok: štrk a kolíky v rohoch
       for (let i = 0; i < 5; i++) circ(c, x + hash(tx, ty, i) * s, y + hash(tx, ty, i + 5) * s, s * 0.03, 'rgba(110,100,85,0.4)');
       const L = lot ?? { x0: 0, y0: 0 }; // kolíky v rohoch pozemku (ľadovne či Dielne, #178: roh pozemku z objektu)
@@ -415,7 +396,7 @@ export const Art = (() => {
       if (h < 0.12 && se !== 3 && D.LILY_AREAS.includes(area)) { ell(c, x + s * 0.5, y + s * 0.5, s * 0.2, s * 0.14, 0, '#5fae4a'); circ(c, x + s * 0.55, y + s * 0.45, s * 0.06, '#ffb6d9'); }
       return;
     }
-    if (g === 'path' || g === 'sand') {
+    if (g === 'path' || g === 'gate' || g === 'sand') {
       for (let i = 0; i < 3; i++) circ(c, x + hash(tx, ty, i) * s, y + hash(tx, ty, i + 5) * s, s * 0.03, 'rgba(120,90,50,0.3)');
       return;
     }

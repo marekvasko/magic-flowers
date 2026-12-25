@@ -528,11 +528,6 @@ export function create(api: Render3DApi): Render3D {
     gcv.width = S.W * GT; gcv.height = S.H * GT;
     groundTex.dispose(); tileSig.length = 0;
   }
-  // prechod na okraji plochy: šípky smerom von a smerovník s ikonou cieľovej plochy
-  function gateInfo(x: number, y: number): { side: 'n' | 's' | 'w' | 'e'; icon: string } | null {
-    const gt = D.gateAt(S.area, x, y);
-    return gt ? { side: D.gateSide(S.area, gt), icon: D.AREA_FX[gt.to].icon || '✨' } : null;
-  }
   // Pozemok budovy pod políčkom i (#178): kolíky sú v rohoch pozemku. Správa objects môže prísť po políčkach – preto je
   // roh pozemku aj v podpise políčka (refreshGround), aby sa po nej prekreslilo.
   function lotAt(i: number): LotObject | undefined {
@@ -543,7 +538,7 @@ export function create(api: Render3DApi): Render3D {
   function drawTile(i: number, se: number, t: number): void {
     const tl = must(S.tiles[i]), x = i % S.W, y = (i / S.W) | 0;
     const lot = lotAt(i);
-    Art.ground(gctx, tl.g, x * GT, y * GT, GT, se, t, x, y, tl.g === 'gate' ? gateInfo(x, y) : null, S.area, lot ? { x0: lot.x, y0: lot.y } : null);
+    Art.ground(gctx, tl.g, x * GT, y * GT, GT, se, t, x, y, S.area, lot ? { x0: lot.x, y0: lot.y } : null);
     if (tl.s) Art.soil(gctx, tl.s, x * GT, y * GT, GT, se);
   }
   function refreshGround(se: number, t: number, force: boolean): void {
