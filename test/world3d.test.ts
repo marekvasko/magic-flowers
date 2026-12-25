@@ -16,8 +16,8 @@ test('svet z kociek je deterministický a má správne výšky', () => {
   assert.strictEqual(W.surfaceY(a, rock % D.W, Math.floor(rock / D.W)), 1.5);
   assert.strictEqual(W.surfaceY(a, grass % D.W, Math.floor(grass / D.W)), 1);
   // budovy sú jemné modely; v hrubej mriežke majú neviditeľnú náhradu (chalupa babky stojí na (14,2))
-  assert.deepStrictEqual(a.fine.filter(f => f.type !== 'tree' && f.type !== 'rock' && f.type !== 'edge').map(f => f.type).sort(), ['cauldron', 'house', 'hut', 'stall', 'well']);
-  assert.strictEqual(a.fine.filter(f => f.type === 'edge').length, D.POND_EDGE.length, 'kolíky s bójkami na okraji jazierka (#160)');
+  assert.deepStrictEqual(a.fine.filter(f => f.type !== 'tree' && f.type !== 'rock').map(f => f.type).sort(), ['cauldron', 'house', 'hut', 'stall', 'well']);
+  assert.strictEqual(a.fine.filter(f => f.type === 'edge').length, 0, 'okraj jazierka nemá žiadne kolíky ani bójky (#200)');
   assert.strictEqual(W.get(a, 30, 3, 5), W.M.INVIS);
 });
 
@@ -75,7 +75,7 @@ test('chalupa, kotlík, trh a studňa z minikociek majú svoje detaily', () => {
   for (const m of [W.M.AWN_RED, W.M.AWN_WHITE, W.M.SIGN, W.M.ORN, W.M.SACK, W.M.LANTERN]) assert.ok(has('stall', m), 'trh: ' + m);
   for (const m of [W.M.WATER_DEEP, W.M.ROPE, W.M.HANDLE, W.M.SHINGLE]) assert.ok(has('well', m), 'studňa: ' + m);
   // ťuknutie na model vyberie políčko, ku ktorému objekt patrí
-  for (const f of g.fine) assert.strictEqual(at(f.tile.y * D.W + f.tile.x), f.type === 'rock' ? 'boulder' : f.type === 'edge' ? 'water' : f.type);
+  for (const f of g.fine) assert.strictEqual(at(f.tile.y * D.W + f.tile.x), f.type === 'rock' ? 'boulder' : f.type);
   // babkina chalupa vrhá tieň na sever (na les)
   assert.ok(W.sunHours(g, 15, 1, 1) < W.sunHours(g, 12, 15, 1) - 4);
   // v zime sneh na slamenej streche
@@ -150,15 +150,7 @@ test('mólo (#160): pod mólom je hladina, lávka v prirodzenej výške zeme, ko
   assert.strictEqual(dock.oy + top / W.FINE, 1, 'vrch lávky vo výške zeme');
   assert.strictEqual(dock.oy, 0.5, 'mólo stojí na dne jazierka');
   assert.ok(must(W.buildGrid(t, 3).fine.find(f => f.type === 'dock')).data.includes(W.M.SNOW), 'v zime sneh na móle');
-  // kolíky s bójkami na okraji: žiadna minikocka dvoch susedných modelov na tom istom mieste
-  const seen = new Set<string>();
-  for (const e of g.fine.filter(f => f.type === 'edge')) for (let i = 0; i < e.data.length; i++) {
-    if (!e.data[i]) continue;
-    const x = i % e.sx, y = Math.floor(i / e.sx) % e.sy, z = Math.floor(i / (e.sx * e.sy));
-    const k = `${Math.round((e.ox * W.FINE + x) * 1)}|${y}|${Math.round(e.oz * W.FINE + z)}`;
-    assert.ok(!seen.has(k), 'kolíky okraja sa prekrývajú: ' + k);
-    seen.add(k);
-  }
-  for (const id of ['dock', 'pond-edge']) assert.ok(W.FINE_MODELS.some(f => f.id === id), 'prehliadač modelov: ' + id);
+  assert.ok(!W.FINE_MODELS.some(f => f.id === 'pond-edge'), 'značka okraja jazierka už nie je (#200)');
+  for (const id of ['dock']) assert.ok(W.FINE_MODELS.some(f => f.id === id), 'prehliadač modelov: ' + id);
   assert.ok(!W.FINE_MODELS.some(f => f.id.startsWith('boat')), 'loďka už nie je z minikociek (2D obrázok, art.ts)');
 });

@@ -643,7 +643,7 @@ export function create(api: Render3DApi): Render3D {
     fan: false,        // zoslabovať aj zem pred hráčom v smere pohľadu (len v tme, pozri dark)
     // Čo sa nezoslabí nikdy (typy jemných modelov): všetko do výšky hráča – kamene, kry, spadnuté kmene.
     // Zoslabujú sa budovy (domček, chalúpka, trh, studňa, kotlík, ľadovňa) a stromy; obrovský strom len korunou (kmeň ostane).
-    solid: ['rock', 'bush', 'log', 'dock', 'edge', 'reed'], // aj mólo a kolíky na okraji jazierka (#160)
+    solid: ['rock', 'bush', 'log', 'dock', 'reed'], // aj mólo (#160)
     // v tmavom lese (aj v celom Lese divov): zoslabenie rovnaké ako všade (min, rýchlosť), len fan = zoslabovať aj zem
     // pred hráčom v smere pohľadu (vypnuté – všade sa zoslabí len to, čo zakrýva hráča; skúsiť: MF_FADE = { dark: { fan: true } })
     dark: { fan: false },

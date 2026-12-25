@@ -717,7 +717,7 @@ function arrived(pl: Player, from: AreaId, to: AreaId): void {
   send(pl.ws, areaMsg(pl));
   for (const v of Spiders.areaViews(pl.room, to)) send(pl.ws, v);
   toast(pl, to === 'mociar'
-    ? '🪷 Preplával(a) si do Močiara. Je tu mŕtve rameno plné trstiny – vodné kvety sadíš priamo z loďky. Vystúpiť sa tu nedá; do záhrady sa vrátiš cez bójky na východnom okraji.'
+    ? '🪷 Preplával(a) si do Močiara. Je tu mŕtve rameno plné trstiny – vodné kvety sadíš priamo z loďky. Vystúpiť sa tu nedá; do záhrady sa vrátiš cez východný okraj, kadiaľ si priplával(a).'
     : from === 'mociar' ? '🏡 Vrátil(a) si sa z Močiara na jazierko v záhrade.'
     : to === 'hory'
     ? '🏔️ Vystúpil(a) si do hôr. Na ľadovci pod skalami vysekáš krompáčom ľad. Chodníkom dole sa vrátiš do záhrady.'

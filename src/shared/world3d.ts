@@ -654,21 +654,11 @@ export function zahonModel(season: number, look: Pick<ZahonLook, 'v' | 'covers' 
 }
 // Ukážky v záložke Assets: štyri rámy prázdne a drevený so všetkými pokryvmi
 const ZAHON_DEMO_COVERS: ZahonLook['covers'] = [1, 2, 3, 4, 5, 6].flatMap(sy => [1, 2, 3, 4, 5, 6].map((sx): readonly [number, number, D.CoverId] => [sx, sy, must(D.COVER_IDS[Math.floor((sx - 1) / 3) + 2 * Math.floor((sy - 1) / 3)])]));
-// Značka okraja mapy pri jazierku (1 pole): kolík s červeno-bielou bójkou a lanom – tadiaľto raz loďka pôjde do Močiara
-function edgeModel(season: number): FineModel {
-  const C = fineCanvas(1, 1, 12), { put, fbox } = C;
-  fbox(0, 0, 3, 0, 8, 4, M.LOG);
-  fbox(-1, 9, 3, 1, 9, 4, M.ROOF_RED); fbox(-1, 10, 3, 1, 10, 4, M.WALL_WHITE); put(0, 11, 3, M.ROOF_RED); put(0, 11, 4, M.ROOF_RED);
-  fbox(0, 5, 5, 0, 5, 10, M.ROPE); // lano k ďalšiemu kolíku (o políčko južnejšie) – susedné značky sa tak nikde neprekrývajú
-  if (season === 3) C.snow([M.ROOF_RED, M.WALL_WHITE]);
-  return C.done();
-}
-// Modely móla a značky okraja sa stavajú raz pre obdobie – sieť v render3d sa tak počíta len raz
-const pondCache = new Map<string, FineModel>();
-function pondModel(kind: 'dock' | 'edge', season: number): FineModel {
-  const key = kind + '|' + season;
-  let m = pondCache.get(key);
-  if (!m) { m = kind === 'dock' ? dockModel(season) : edgeModel(season); pondCache.set(key, m); }
+// Model móla sa stavia raz pre obdobie – sieť v render3d sa tak počíta len raz
+const pondCache = new Map<number, FineModel>();
+function pondModel(season: number): FineModel {
+  let m = pondCache.get(season);
+  if (!m) { m = dockModel(season); pondCache.set(season, m); }
   return m;
 }
 
@@ -897,7 +887,6 @@ export const FINE_MODELS: FineModelEntry[] = [
   { id: 'dielna', name: 'Dielňa', group: 'Buildings', fn: 'dielnaModel', tiles: [2, 2], build: turned(se => dielnaModel(se, false)) },
   { id: 'dielna-loom', name: 'Dielňa s krosnami', group: 'Buildings', fn: 'dielnaModel(loom = true)', tiles: [2, 2], build: turned(se => dielnaModel(se, true)) },
   { id: 'dock', name: 'Mólo', group: 'Buildings', fn: 'dockModel', tiles: [1, 2], build: turned(dockModel) },
-  { id: 'pond-edge', name: 'Značka okraja jazierka (Močiar)', group: 'Objects', fn: 'edgeModel', tiles: [1, 1], build: turned(edgeModel) },
   ...D.ZAHON_FRAMES.map((v): FineModelEntry => ({ id: 'zahon-' + v, name: D.ZAHON_NAMES[v], group: 'Objects', fn: `zahonModel(${v})`, tiles: [1, 1], build: turned(se => zahonModel(se, { v, covers: [] })) })),
   ...(['diag', 'round'] as const).map((sh): FineModelEntry => ({ id: 'zahon-' + sh, name: D.zahonName('drevo', sh), group: 'Objects', fn: `zahonModel(drevo, ${sh})`, tiles: [1, 1], build: turned(se => zahonModel(se, { v: 'drevo', covers: [], sh, rot: 0 })) })),
   { id: 'zahon-pokryvy', name: 'Záhon – trávnik, štrk, okruhliaky, plochý kameň', group: 'Objects', fn: 'zahonModel(drevo, pokryvy)', tiles: [1, 1], build: turned(se => zahonModel(se, { v: 'drevo', covers: ZAHON_DEMO_COVERS })) },
@@ -971,20 +960,10 @@ function fineModels(tiles: readonly GroundTile[], season: number, w: number, are
   // mólo (#160): model na prvom políčku móla, stojí na dne jazierka; ťuknutie vyberie koniec móla pri loďke
   const di = tiles.findIndex(t => t.g === 'dock');
   if (di >= 0) {
-    const m = pondModel('dock', season), tx = di % w, ty = (di / w) | 0;
+    const m = pondModel(season), tx = di % w, ty = (di / w) | 0;
     out.push({ sx: m.sx, sy: m.sy, sz: m.sz, data: m.data, type: 'dock', ox: tx - FM / FINE, oy: groundHeight('water') / R, oz: ty - FM / FINE, tile: { x: tx, y: ty }, invis: 0.6 });
   }
-  if (area === 'garden') for (const p of D.POND_EDGE) { // okraj mapy pri jazierku: kolíky s bójkami (cesta do Močiara)
-    if (tiles[p.y * w + p.x]?.g !== 'water') continue;
-    const m = pondModel('edge', season);
-    out.push({ sx: m.sx, sy: m.sy, sz: m.sz, data: m.data, type: 'edge', ox: p.x - FM / FINE, oy: groundHeight('water') / R, oz: p.y - FM / FINE, tile: { x: p.x, y: p.y }, invis: 0.9 });
-  }
-  // Močiar (#200): bójky na východnom okraji (cesta späť do záhrady) – ten istý model, lano na jeho vonkajšej strane
-  if (area === 'mociar') for (const p of D.MOCIAR_EDGE) {
-    if (tiles[p.y * w + p.x]?.g !== 'water') continue;
-    const m = pondModel('edge', season);
-    out.push({ sx: m.sx, sy: m.sy, sz: m.sz, data: m.data, type: 'edge', ox: p.x + 1 - 1 / FINE - FM / FINE, oy: groundHeight('water') / R, oz: p.y - FM / FINE, tile: { x: p.x, y: p.y }, invis: 0.9 });
-  }
+  // okraj jazierka, cez ktorý loďka pláva do Močiara (D.POND_EDGE, D.MOCIAR_EDGE), nemá žiadnu značku – je to voľná voda až po okraj mapy (#200)
   for (let i = 0; i < tiles.length; i++) {
     if (must(tiles[i]).g !== 'reed') continue;
     const tx = i % w, ty = (i / w) | 0, m = reedModel(season, Math.floor(hash(tx, ty, 29) * 4));

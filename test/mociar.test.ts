@@ -199,7 +199,7 @@ test('v Močiari sa nedá vystúpiť ani nastúpiť; z loďky sa sadia a zbieraj
   assert.ok(applied(move(w, 'ana', berth.x, berth.y)));
   // ťuknutie na trstinu či strom prázdnou rukou vysvetlí, že sa tu nevystupuje; priamy vstup unboard server odmietne
   const reed = must(w.mociar.map((t, i) => ({ t, x: i % MW, y: Math.floor(i / MW) })).find(o => o.t.g !== 'water' && Math.hypot(o.x + 0.5 - me(w, 'ana').x, o.y + 0.5 - me(w, 'ana').y) < 2.3));
-  assert.match(toastOf(tap(w, 'ana', reed.x, reed.y)), /V Močiari sa vystúpiť nedá.*bójky na východnom okraji/);
+  assert.match(toastOf(tap(w, 'ana', reed.x, reed.y)), /V Močiari sa vystúpiť nedá.*cez východný okraj/);
   assert.match(reason(run(w, act('unboard', 'ana', { x: reed.x, y: reed.y }))), /V Močiari sa vystúpiť nedá/);
   assert.deepStrictEqual([w.dock.seats, save(w, 'ana').area], [['ana'], 'mociar']);
   assert.match(toastOf(tap(w, 'ana', reed.x, reed.y, 'hoe')), /V Močiari niet suchej zeme/);
@@ -327,15 +327,14 @@ test('načítanie sveta: loďka z Močiara je späť pri móle a kto bol v Moči
   for (const key of ['ana', 'bob', 'cyril']) assert.deepStrictEqual([save(w, key).area, save(w, key).x, save(w, key).y], ['garden', K.land.x, K.land.y], key);
 });
 
-test('3D a ladiaca mapa: trstina má model, bójky stoja na východnom okraji Močiara, loďka sa kreslí na ploche, kde je', () => {
+test('3D a ladiaca mapa: trstina má model, okraj s prechodom nemá žiadnu značku, loďka sa kreslí na ploche, kde je', () => {
   const tiles = D.buildMociar().map(g => ({ g }));
   for (const se of [0, 1, 2, 3]) {
     const grid = W3.buildGrid(tiles, se, MW, 'mociar'), types = new Map<string, number>();
     for (const f of grid.fine) types.set(f.type, (types.get(f.type) ?? 0) + 1);
     assert.strictEqual(types.get('reed'), tiles.filter(t => t.g === 'reed').length, 'každá trstina má model, obdobie ' + se);
     assert.strictEqual(types.get('tree'), tiles.filter(t => t.g === 'tree').length);
-    assert.strictEqual(types.get('edge'), D.MOCIAR_EDGE.length);
-    assert.ok(grid.fine.filter(f => f.type === 'edge').every(f => f.tile.x === MW - 1));
+    assert.strictEqual(types.get('edge'), undefined, 'žiadne bójky');
   }
   assert.ok(W3.FINE_MODELS.some(m => m.id === 'reed-0'), 'trstina je v zozname modelov ladiacej stránky');
   assert.strictEqual(MapCore.KINDS.reed, 'bush');

@@ -2,11 +2,11 @@
 // pohybe kamery by medzi sebou blikali), rozhodne pevná priorita druhu plochy, nie posun geometrie vo výške.
 // render3d.ts ju uplatní na materiáloch cez posun hĺbky (polygonOffset): plocha s vyššou prioritou sa pri rovnakej
 // hĺbke kreslí navrchu, pri skutočne rozdielnej hĺbke sa nemení nič (posun je len pár najmenších krokov hĺbky).
-// Druhy: zem (terén, piesok, chodník) < hladina vody < mólo (lávka) < predmety (kolíky, bójky, laná).
+// Druhy: zem (terén, piesok, chodník) < hladina vody < mólo (lávka) < predmety.
 export type SurfaceKind = 'ground' | 'water' | 'dock' | 'prop';
 export const SURFACE_PRIORITY: Readonly<Record<SurfaceKind, number>> = { ground: 0, water: 1, dock: 2, prop: 3 };
 // Jemné modely podľa druhu (world3d FineInfo.type) – ktoré majú vlastnú prioritu; ostatné sa kreslia ako doteraz
-export const FINE_SURFACE: Readonly<Partial<Record<string, SurfaceKind>>> = { dock: 'dock', edge: 'prop' };
+export const FINE_SURFACE: Readonly<Partial<Record<string, SurfaceKind>>> = { dock: 'dock' };
 // Posun hĺbky pre druh plochy (WebGL polygonOffset: záporný = bližšie ku kamere). Zem bez posunu.
 // Len units (najmenšie kroky hĺbky): plochy v jednej rovine majú rovnaký sklon, rozhodne ich pevný posun. Bez factor –
 // ten rastie so sklonom plochy voči kamere a pri šikmom pohľade by hladinu vytiahol nad tesne vyššie plochy
